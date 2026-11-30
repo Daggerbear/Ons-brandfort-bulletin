@@ -19,6 +19,7 @@ const groups = [
       { name: "Events", icon: "📅", href: "/admin/events", badgeKey: "evPending" },
       { name: "Updates", icon: "📢", href: "/admin/business-updates", badgeKey: "updPending" },
       { name: "Lientjie", icon: "🤖", href: "/admin/lientjie", badgeKey: "botPending" },
+      { name: "WhatsApp Groups", icon: "👥", href: "/groups/review", badgeKey: "grpPending" },
     ],
   },
   {
@@ -90,6 +91,7 @@ export default function Admin() {
     botPending: 0,
     claimPending: 0,
     planAlert: 0,
+    grpPending: 0,
   });
 
   useEffect(() => {
@@ -107,7 +109,7 @@ export default function Admin() {
 
     const loadCounts = async () => {
       const head = { count: "exact", head: true };
-      const [bizPending, bizLive, evPending, evLive, updPending, claimPending, planAlert] = await Promise.all([
+      const [bizPending, bizLive, evPending, evLive, updPending, claimPending, planAlert, grpPending] = await Promise.all([
         supabase.from("businesses").select("*", head).neq("Status", "approved"),
         supabase.from("businesses").select("*", head).eq("Status", "approved"),
         supabase.from("events").select("*", head).neq("status", "approved"),
@@ -121,6 +123,7 @@ export default function Admin() {
           .neq("status", "cancelled")
           .gt("paid_until", new Date(Date.now() - 14 * 86400000).toISOString())
           .lt("paid_until", new Date(Date.now() + 7 * 86400000).toISOString()),
+        supabase.from("whatsapp_groups").select("*", head).eq("status", "pending"),
       ]);
 
       let botPending = 0;
@@ -141,6 +144,7 @@ export default function Admin() {
         updPending: updPending.count ?? 0,
         claimPending: claimPending.count ?? 0,
         planAlert: planAlert.count ?? 0,
+        grpPending: grpPending.count ?? 0,
       });
     };
     loadCounts();
@@ -232,7 +236,7 @@ export default function Admin() {
     );
   }
 
-  const totalPending = counts.bizPending + counts.evPending + counts.updPending + counts.botPending + counts.claimPending;
+  const totalPending = counts.bizPending + counts.evPending + counts.updPending + counts.botPending + counts.claimPending + counts.grpPending;
 
   const pendingChips = [
     { label: "Businesses", href: "/admin/businesses", n: counts.bizPending },
@@ -240,6 +244,7 @@ export default function Admin() {
     { label: "Events", href: "/admin/events", n: counts.evPending },
     { label: "Updates", href: "/admin/business-updates", n: counts.updPending },
     { label: "Lientjie", href: "/admin/lientjie", n: counts.botPending },
+    { label: "Groups", href: "/groups/review", n: counts.grpPending },
   ].filter((c) => c.n > 0);
 
   const needle = find.trim().toLowerCase();

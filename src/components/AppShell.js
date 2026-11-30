@@ -13,6 +13,7 @@ const COMMUNITY_PREFIXES = [
   "/community",
   "/classifieds",
   "/housing",
+  "/groups",
   "/jobs",
   "/events",
   "/list-your-event",
@@ -38,6 +39,7 @@ const CREATE_COMMUNITY = [
   { icon: "💼", af: "Werk", en: "Work", hintAf: "Werkers aanstel of werk soek", hintEn: "Hiring or job seeking", href: "/create/job" },
   { icon: "📅", af: "Gebeurtenis", en: "Event", hintAf: "Laat die dorp weet", hintEn: "Tell the town", href: "/create/event" },
   { icon: "🔍", af: "Verloor of gevind", en: "Lost or found", hintAf: "Help mekaar", hintEn: "Help each other", href: "/create/share?cat=lost" },
+  { icon: "👥", af: "WhatsApp-groep", en: "WhatsApp group", hintAf: "Plaas jou groep", hintEn: "Add your group", href: "/create/group" },
 ];
 
 const FEATURED_MSG = {
@@ -129,7 +131,12 @@ function Shell({ children }) {
   const [createOpen, setCreateOpen] = useState(false);
   const t = text[lang];
 
-  const bare = pathname.startsWith("/admin") || pathname.startsWith("/auth");
+  // /grid is a full-screen game: no top bar and no bottom tabs, it brings its own back button
+  const bare =
+    pathname.startsWith("/admin") ||
+    pathname.startsWith("/auth") ||
+    pathname.startsWith("/grid") ||
+    GAME_SCREENS.includes(pathname);
   if (bare) return children;
 
   const hideTabs = /^\/games\/.+/.test(pathname) || pathname.startsWith("/create");
@@ -200,6 +207,9 @@ function Shell({ children }) {
     </>
   );
 }
+
+// games that open as a full-screen game of their own (no top bar, no tabs)
+const GAME_SCREENS = ["/games/battleship", "/games/brick-breaker"];
 
 export default function AppShell({ children }) {
   return <Shell>{children}</Shell>;

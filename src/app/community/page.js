@@ -20,6 +20,7 @@ const text = {
     buySell: { title: "Koop & Verkoop", desc: "Plaaslike advertensies." },
     housing: { title: "Behuising", desc: "Huise en kamers te huur of te koop." },
     glitch: { title: "Glitch Cafe", desc: "Speletjies vir 'n bietjie plesier." },
+    groups: { title: "WhatsApp-groepe", desc: "Vind die dorp se groepe en sluit aan." },
     events: "🔥 Wat Gebeur",
     noEvents: "Nog geen gebeurtenisse nie.",
     listEvent: "Plaas Jou Gebeurtenis",
@@ -37,6 +38,7 @@ const text = {
     buySell: { title: "Buy & Sell", desc: "Local classifieds." },
     housing: { title: "Housing", desc: "Homes and rooms to rent or buy." },
     glitch: { title: "Glitch Cafe", desc: "Games for a bit of fun." },
+    groups: { title: "WhatsApp Groups", desc: "Find the town's groups and join in." },
     events: "🔥 What's Happening",
     noEvents: "No events yet.",
     listEvent: "List Your Event",
@@ -232,6 +234,15 @@ export default function CommunityHub() {
             <span className="text-3xl">🏠</span>
             <h2 className="text-sm font-semibold text-sky-400">{t.housing.title}</h2>
             <p className="text-xs text-neutral-500">{t.housing.desc}</p>
+          </Link>
+
+          <Link
+            href="/groups"
+            className="col-span-2 bg-neutral-900 border border-emerald-500/40 hover:border-emerald-400 transition rounded-xl p-4 flex flex-col items-center text-center gap-1"
+          >
+            <span className="text-3xl">👥</span>
+            <h2 className="text-sm font-semibold text-emerald-400">{t.groups.title}</h2>
+            <p className="text-xs text-neutral-500">{t.groups.desc}</p>
           </Link>
 
           <Link

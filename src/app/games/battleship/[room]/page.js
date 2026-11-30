@@ -1,3 +1,4 @@
+// src/app/games/battleship/[room]/page.js
 "use client";
 import { useState, useEffect, useCallback } from "react";
 import { useParams, useSearchParams, useRouter } from "next/navigation";
@@ -212,7 +213,7 @@ export default function BattleshipRoom() {
       <main className="min-h-screen bg-neutral-950 text-white flex items-center justify-center px-6">
         <div className="text-center">
           <p className="text-neutral-400 mb-4">Room not found.</p>
-          <Link href="/games/battleship" className="text-orange-400 underline">
+          <Link href="/games/battleship/online" className="text-orange-400 underline">
             Back to Battleship
           </Link>
         </div>
@@ -226,7 +227,7 @@ export default function BattleshipRoom() {
       <main className="min-h-screen bg-neutral-950 text-white flex items-center justify-center px-6">
         <div className="text-center">
           <p className="text-neutral-400 mb-4">This room isn't ready yet.</p>
-          <Link href="/games/battleship" className="text-orange-400 underline">
+          <Link href="/games/battleship/online" className="text-orange-400 underline">
             Back to Battleship
           </Link>
         </div>
@@ -244,7 +245,7 @@ export default function BattleshipRoom() {
     <main className="min-h-screen bg-neutral-950 text-white px-6 py-10">
       <div className="max-w-md mx-auto">
         <div className="flex justify-between items-center mb-1">
-          <Link href="/games/battleship" className="text-sm text-neutral-500 hover:text-orange-400">
+          <Link href="/games/battleship/online" className="text-sm text-neutral-500 hover:text-orange-400">
             ← Leave
           </Link>
           <h1 className="text-2xl font-bold">🚢 Battleship</h1>
@@ -407,7 +408,7 @@ export default function BattleshipRoom() {
             </p>
             <div className="flex flex-col gap-3 items-center">
               <button
-                onClick={() => router.push("/games/battleship")}
+                onClick={() => router.push("/games/battleship/online")}
                 className="bg-orange-500 hover:bg-orange-600 transition text-black font-semibold rounded-lg px-6 py-3"
               >
                 Play Again

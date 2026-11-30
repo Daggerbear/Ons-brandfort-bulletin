@@ -1,6 +1,7 @@
 // src/lib/createFormsBusiness.js
 import { extractYoutubeId } from "@/lib/youtube";
 import { CATEGORIES } from "@/lib/categories";
+import { GROUP_FORMS } from "@/lib/createFormsGroups";
 
 const T = (af, en) => ({ af, en });
 
@@ -146,4 +147,7 @@ export const BUSINESS_FORMS = {
       return row;
     },
   },
+
+  // WhatsApp group form (lives in createFormsGroups.js)
+  ...GROUP_FORMS,
 };
