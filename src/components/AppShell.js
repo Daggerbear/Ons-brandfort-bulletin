@@ -209,7 +209,7 @@ function Shell({ children }) {
 }
 
 // games that open as a full-screen game of their own (no top bar, no tabs)
-const GAME_SCREENS = ["/games/battleship", "/games/brick-breaker"];
+const GAME_SCREENS = ["/games/battleship", "/games/brick-breaker", "/games/merge-rush", "/games/idle-empire"];
 
 export default function AppShell({ children }) {
   return <Shell>{children}</Shell>;
