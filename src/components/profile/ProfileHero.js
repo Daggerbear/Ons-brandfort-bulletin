@@ -1,34 +1,57 @@
 // src/components/profile/ProfileHero.js
-// The top card of the profile: banner, photo, name, bio and a few chips.
+// The top of the Bulletin profile: your photo and frame, name, title and bio, in the theme you chose.
+// (Level, XP, BB and the game shortcuts now live in the Glitch Cafe profile at /games/me.)
 "use client";
-import Avatar from "@/components/Avatar";
+import { useLang } from "@/components/LangProvider";
+import { useCosmetics, FALLBACK } from "@/lib/useCosmetics";
+import AvatarFrame from "@/components/cosmetics/AvatarFrame";
 
-export default function ProfileHero({ user, profile, title, gamerName, gameLabel, totalXp, signedInAs }) {
-  const name = profile?.display_name || title;
+export default function ProfileHero({ user, profile, roleLabel, signedInAs }) {
+  const { lang } = useLang();
+  const L = lang === "af" ? "af" : "en";
+  const { equipped } = useCosmetics();
+
+  const meta = user?.user_metadata || {};
+  const photo = meta.avatar_url || meta.picture || "";
+  const shown = profile?.display_name || meta.full_name || meta.name || "";
+  const th = { ...FALLBACK.theme, ...(equipped.theme?.data || {}) };
+  const titleItem = equipped.title;
+  const titleText = titleItem ? (L === "af" ? titleItem.name_af : titleItem.name_en) : "";
+  const badge = equipped.badge?.data?.emoji;
+
   return (
-    <section className="pf-card overflow-hidden">
-      <div className="pf-banner" />
-      <div className="px-5 pb-5">
-        <div className="-mt-11 flex items-end justify-between gap-3">
-          <div className="pf-avatar">
-            <Avatar user={user} size={80} />
-          </div>
-          <span className="pf-chip mb-1">⚡ {Number(totalXp || 0).toLocaleString("en-ZA")} XP</span>
+    <section
+      style={{
+        position: "relative",
+        overflow: "hidden",
+        borderRadius: 24,
+        border: `1px solid ${th.accent}66`,
+        background: `linear-gradient(160deg, ${th.from}, ${th.via} 55%, ${th.to})`,
+        boxShadow: `0 0 30px ${th.accent}33`,
+        padding: "26px 16px 18px",
+        textAlign: "center",
+        color: "#fff",
+      }}
+    >
+      <span aria-hidden="true" style={{ position: "absolute", inset: 0, opacity: 0.18, backgroundImage: `linear-gradient(${th.accent} 1px, transparent 1px), linear-gradient(90deg, ${th.accent} 1px, transparent 1px)`, backgroundSize: "28px 28px", maskImage: "linear-gradient(180deg, #000, transparent 85%)", WebkitMaskImage: "linear-gradient(180deg, #000, transparent 85%)" }} />
+
+      <div style={{ position: "relative" }}>
+        <div style={{ display: "flex", justifyContent: "center", paddingTop: equipped.frame?.data?.crown ? 14 : 0 }}>
+          <AvatarFrame size={104} photo={photo} name={shown} frame={equipped.frame?.data} avatar={equipped.avatar?.data} effect={equipped.effect?.data} />
         </div>
 
-        <h1 className="mt-3 truncate text-2xl font-black tracking-tight">{name}</h1>
-        {profile?.bio && <p className="pf-muted mt-1.5 whitespace-pre-line text-sm leading-relaxed">{profile.bio}</p>}
-
-        {(gamerName || gameLabel) && (
-          <div className="mt-3 flex flex-wrap gap-2">
-            {gamerName && <span className="pf-chip">🎯 {gamerName}</span>}
-            {gameLabel && <span className="pf-chip">🎮 {gameLabel}</span>}
-          </div>
-        )}
-
-        <p className="pf-faint mt-3 truncate text-xs">
-          {signedInAs} {user.email}
+        <p style={{ marginTop: 12, fontSize: 22, fontWeight: 900, lineHeight: 1.1 }}>
+          {shown} {badge && <span title="badge">{badge}</span>}
         </p>
+        {titleText && <p style={{ marginTop: 4, fontSize: 13, fontWeight: 700, color: th.accent, letterSpacing: ".04em" }}>{titleText}</p>}
+        {roleLabel && (
+          <p style={{ display: "inline-block", marginTop: 8, borderRadius: 999, border: `1px solid ${th.accent}88`, background: "rgba(0,0,0,.35)", padding: "4px 12px", fontSize: 11, fontWeight: 800, color: th.accent }}>
+            ✔ {roleLabel}
+          </p>
+        )}
+        {profile?.bio && <p style={{ margin: "8px auto 0", maxWidth: 320, fontSize: 13, lineHeight: 1.4, color: "rgba(255,255,255,.78)" }}>{profile.bio}</p>}
+
+        {signedInAs && user?.email && <p style={{ marginTop: 14, fontSize: 10, color: "rgba(255,255,255,.45)" }}>{signedInAs} {user.email}</p>}
       </div>
     </section>
   );

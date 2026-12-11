@@ -8,6 +8,10 @@ import { useAuth } from "@/components/AuthProvider";
 import { useLang } from "@/components/LangProvider";
 import { getStoredPlayer, storePlayer, clearStoredPlayer } from "@/lib/playerAuth";
 import QuestTracker from "@/components/QuestTracker";
+import CafeShell from "@/components/cafe/CafeShell";
+
+// hub pages that get the Glitch Cafe HUD and tab bar
+const CAFE_PATHS = ["/games", "/games/me", "/games/shop", "/games/leaderboard", "/games/hunter"];
 
 const TEXT = {
   af: {
@@ -119,7 +123,7 @@ export default function GamesLayout({ children }) {
   }, [userId, authLoading, retryKey]);
 
   // The leaderboard is public: no sign-in needed to look at it
-  if (pathname === "/games/leaderboard") return <>{children}</>;
+  if (pathname === "/games/leaderboard") return <CafeShell>{children}</CafeShell>;
 
   if (authLoading || (userId && player === undefined)) {
     return (
@@ -178,10 +182,12 @@ export default function GamesLayout({ children }) {
     );
   }
 
-  return (
+  const inner = (
     <>
       <QuestTracker kind="cafe" needVisible />
       {children}
     </>
   );
+
+  return CAFE_PATHS.includes(pathname) ? <CafeShell>{inner}</CafeShell> : inner;
 }

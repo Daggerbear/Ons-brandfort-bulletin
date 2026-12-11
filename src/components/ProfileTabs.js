@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 const TABS = [
   { href: "/profile", af: "Profiel", en: "Profile", icon: "👤" },
   { href: "/profile/hunter", af: "Hunter", en: "Hunter", icon: "🎯" },
-  { href: "/profile/customise", af: "Pasmaak", en: "Customise", icon: "🎨", soon: true },
+  { href: "/profile/customise", af: "Pasmaak", en: "Customise", icon: "🎨" },
 ];
 
 export default function ProfileTabs({ lang = "af" }) {

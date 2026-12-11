@@ -4,7 +4,7 @@ import { makeTitleScene } from "../core/TitleScene";
 import { showLeaderboard } from "../core/Board";
 import { STR } from "./strings";
 import { TIERS } from "./tiers";
-import { readBest } from "./progress";
+import { readBest, readSave } from "./progress";
 
 // opts: { lang, onBack(), topScores() -> Promise<[{name, score}]>, playerName() }
 export function makeMergeTitle(Phaser, opts) {
@@ -46,7 +46,10 @@ export function makeMergeTitle(Phaser, opts) {
     ],
     lines: () => {
       const b = readBest();
-      return b.best ? [`${T.best} ${b.best} · ${TIERS[b.bestTier - 1].e}`] : [];
+      const save = readSave();
+      const out = b.best ? [`${T.best} ${b.best} · ${TIERS[b.bestTier - 1].e}`] : [];
+      if (save) out.push(T.savedLine.replace("{score}", save.score));
+      return out;
     },
     howTo: { title: T.howToTitle, steps: T.howToSteps, close: T.close },
     onBack: opts.onBack,

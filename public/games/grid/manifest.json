@@ -1,0 +1,689 @@
+{
+  "pack": "Brandfort Grid upgraded pixel-art sprite pack",
+  "version": "2.0",
+  "target_folder": "public/games/grid/",
+  "pixel_scale": "1 sprite pixel = 2 game pixels; use nearest-neighbor rendering/scaling.",
+  "format": "PNG RGBA, binary alpha (opaque or transparent), dimensions follow supplied sprite list.",
+  "palette": {
+    "ink": "#0b0614",
+    "outline": "#1a1038",
+    "deep": "#2d1b4e",
+    "edge": "#3b2a63",
+    "ground0": "#0b1230",
+    "ground1": "#141b48",
+    "ground2": "#1f2a5e",
+    "purple0": "#6d28d9",
+    "purple1": "#a855f7",
+    "purple2": "#c4b5fd",
+    "cyan0": "#0e7490",
+    "cyan1": "#22d3ee",
+    "cyan2": "#a5f3fc",
+    "pink0": "#831843",
+    "pink1": "#be185d",
+    "pink2": "#f472b6",
+    "pink3": "#fbcfe8",
+    "red0": "#b91c1c",
+    "red1": "#ef4444",
+    "orange0": "#c2410c",
+    "orange1": "#fb923c",
+    "gold0": "#ca8a04",
+    "gold1": "#fde047",
+    "gold2": "#fde68a",
+    "cream": "#fff7c2",
+    "green0": "#14532d",
+    "green1": "#16a34a",
+    "green2": "#4ade80",
+    "green3": "#bbf7d0",
+    "teal0": "#0f766e",
+    "teal1": "#14b8a6",
+    "teal2": "#5eead4",
+    "wood0": "#5a3a1a",
+    "wood1": "#8b5a2b",
+    "wood2": "#c08a4b",
+    "skin0": "#8d5524",
+    "skin1": "#c68642",
+    "skin2": "#f0c9a6",
+    "gray0": "#1e293b",
+    "gray1": "#475569",
+    "gray2": "#94a3b8",
+    "gray3": "#e2e8f0",
+    "white": "#ffffff"
+  },
+  "animation_conventions": {
+    "character_sheets": "5 columns x 3 rows; rows down, up, left; columns idle, walk1, walk2, walk3, walk4",
+    "crop_sheet": "4 columns x 4 rows; rows tomato, mielie, pumpkin, neon berry; columns seed, sprout, growing, ripe",
+    "tile_sheet": "16 columns; 16x16 cells; left-to-right then top-to-bottom; 57 tiles total",
+    "ui_9slice": "3x3 cells, each cell 8x8; top-left to bottom-right"
+  },
+  "notes": [
+    "Generated art has been fitted to the exact native canvases, snapped to the supplied palette, and exported with hard pixel edges.",
+    "Lientjie uses the glowing-orb option.",
+    "The game loader was not available, so this package assumes the PDF-specified install target and filename conventions. Verify path/case sensitivity if the project uses a different loader mapping."
+  ],
+  "assets": [
+    {
+      "file": "barista_5x3.png",
+      "width": 160,
+      "height": 144,
+      "mode": "RGBA"
+    },
+    {
+      "file": "barrel.png",
+      "width": 24,
+      "height": 24,
+      "mode": "RGBA"
+    },
+    {
+      "file": "bench_1.png",
+      "width": 48,
+      "height": 32,
+      "mode": "RGBA"
+    },
+    {
+      "file": "bench_2.png",
+      "width": 48,
+      "height": 32,
+      "mode": "RGBA"
+    },
+    {
+      "file": "bin.png",
+      "width": 24,
+      "height": 24,
+      "mode": "RGBA"
+    },
+    {
+      "file": "bush_1.png",
+      "width": 32,
+      "height": 24,
+      "mode": "RGBA"
+    },
+    {
+      "file": "bush_2.png",
+      "width": 32,
+      "height": 24,
+      "mode": "RGBA"
+    },
+    {
+      "file": "bush_3.png",
+      "width": 32,
+      "height": 24,
+      "mode": "RGBA"
+    },
+    {
+      "file": "button_9slice_24x24.png",
+      "width": 24,
+      "height": 24,
+      "mode": "RGBA"
+    },
+    {
+      "file": "cat.png",
+      "width": 16,
+      "height": 16,
+      "mode": "RGBA"
+    },
+    {
+      "file": "cat_sleep_2x1.png",
+      "width": 32,
+      "height": 16,
+      "mode": "RGBA"
+    },
+    {
+      "file": "chimney_smoke_4x1.png",
+      "width": 64,
+      "height": 16,
+      "mode": "RGBA"
+    },
+    {
+      "file": "cloud_shadow.png",
+      "width": 96,
+      "height": 64,
+      "mode": "RGBA"
+    },
+    {
+      "file": "coin_pickup_5x1.png",
+      "width": 80,
+      "height": 16,
+      "mode": "RGBA"
+    },
+    {
+      "file": "crafting_workbench.png",
+      "width": 48,
+      "height": 32,
+      "mode": "RGBA"
+    },
+    {
+      "file": "crafting_workbench_light.png",
+      "width": 48,
+      "height": 32,
+      "mode": "RGBA"
+    },
+    {
+      "file": "crate.png",
+      "width": 24,
+      "height": 24,
+      "mode": "RGBA"
+    },
+    {
+      "file": "crops_4x4.png",
+      "width": 64,
+      "height": 80,
+      "mode": "RGBA"
+    },
+    {
+      "file": "dialogue_box_9slice_24x24.png",
+      "width": 24,
+      "height": 24,
+      "mode": "RGBA"
+    },
+    {
+      "file": "dog.png",
+      "width": 24,
+      "height": 16,
+      "mode": "RGBA"
+    },
+    {
+      "file": "dog_7x1.png",
+      "width": 168,
+      "height": 16,
+      "mode": "RGBA"
+    },
+    {
+      "file": "exclamation_2x1.png",
+      "width": 16,
+      "height": 16,
+      "mode": "RGBA"
+    },
+    {
+      "file": "extra_crops_4x4.png",
+      "width": 64,
+      "height": 80,
+      "mode": "RGBA"
+    },
+    {
+      "file": "farmer_5x3.png",
+      "width": 160,
+      "height": 144,
+      "mode": "RGBA"
+    },
+    {
+      "file": "firefly_2x1.png",
+      "width": 8,
+      "height": 4,
+      "mode": "RGBA"
+    },
+    {
+      "file": "flower_patch_1.png",
+      "width": 32,
+      "height": 24,
+      "mode": "RGBA"
+    },
+    {
+      "file": "flower_patch_2.png",
+      "width": 32,
+      "height": 24,
+      "mode": "RGBA"
+    },
+    {
+      "file": "flower_patch_3.png",
+      "width": 32,
+      "height": 24,
+      "mode": "RGBA"
+    },
+    {
+      "file": "founders_plaque.png",
+      "width": 48,
+      "height": 64,
+      "mode": "RGBA"
+    },
+    {
+      "file": "founders_plaque_light.png",
+      "width": 48,
+      "height": 64,
+      "mode": "RGBA"
+    },
+    {
+      "file": "glitch_cafe.png",
+      "width": 112,
+      "height": 96,
+      "mode": "RGBA"
+    },
+    {
+      "file": "glitch_cafe_interior_5x1.png",
+      "width": 240,
+      "height": 64,
+      "mode": "RGBA"
+    },
+    {
+      "file": "glitch_cafe_light.png",
+      "width": 112,
+      "height": 96,
+      "mode": "RGBA"
+    },
+    {
+      "file": "grass_tuft_1.png",
+      "width": 16,
+      "height": 16,
+      "mode": "RGBA"
+    },
+    {
+      "file": "grass_tuft_2.png",
+      "width": 16,
+      "height": 16,
+      "mode": "RGBA"
+    },
+    {
+      "file": "grass_tuft_3.png",
+      "width": 16,
+      "height": 16,
+      "mode": "RGBA"
+    },
+    {
+      "file": "harvest_pop_5x1.png",
+      "width": 80,
+      "height": 16,
+      "mode": "RGBA"
+    },
+    {
+      "file": "hay_bale_2x1.png",
+      "width": 48,
+      "height": 24,
+      "mode": "RGBA"
+    },
+    {
+      "file": "house_interior_tiles_8x3.png",
+      "width": 128,
+      "height": 48,
+      "mode": "RGBA"
+    },
+    {
+      "file": "icons_7x2.png",
+      "width": 112,
+      "height": 32,
+      "mode": "RGBA"
+    },
+    {
+      "file": "level_up_burst_6x1.png",
+      "width": 192,
+      "height": 32,
+      "mode": "RGBA"
+    },
+    {
+      "file": "lientjie_8x1.png",
+      "width": 256,
+      "height": 48,
+      "mode": "RGBA"
+    },
+    {
+      "file": "mailbox.png",
+      "width": 16,
+      "height": 32,
+      "mode": "RGBA"
+    },
+    {
+      "file": "mailbox_light.png",
+      "width": 16,
+      "height": 32,
+      "mode": "RGBA"
+    },
+    {
+      "file": "market_stall.png",
+      "width": 96,
+      "height": 64,
+      "mode": "RGBA"
+    },
+    {
+      "file": "market_stall_light.png",
+      "width": 96,
+      "height": 64,
+      "mode": "RGBA"
+    },
+    {
+      "file": "mayor_5x3.png",
+      "width": 160,
+      "height": 144,
+      "mode": "RGBA"
+    },
+    {
+      "file": "plant_puff_4x1.png",
+      "width": 64,
+      "height": 16,
+      "mode": "RGBA"
+    },
+    {
+      "file": "planter.png",
+      "width": 24,
+      "height": 24,
+      "mode": "RGBA"
+    },
+    {
+      "file": "player_5x3.png",
+      "width": 160,
+      "height": 144,
+      "mode": "RGBA"
+    },
+    {
+      "file": "player_harvest_3x1.png",
+      "width": 96,
+      "height": 48,
+      "mode": "RGBA"
+    },
+    {
+      "file": "player_plant_3x1.png",
+      "width": 96,
+      "height": 48,
+      "mode": "RGBA"
+    },
+    {
+      "file": "player_wave_4x1.png",
+      "width": 128,
+      "height": 48,
+      "mode": "RGBA"
+    },
+    {
+      "file": "plaza_fountain.png",
+      "width": 64,
+      "height": 64,
+      "mode": "RGBA"
+    },
+    {
+      "file": "plaza_fountain_light.png",
+      "width": 64,
+      "height": 64,
+      "mode": "RGBA"
+    },
+    {
+      "file": "plaza_fountain_water_3x1.png",
+      "width": 192,
+      "height": 64,
+      "mode": "RGBA"
+    },
+    {
+      "file": "power_grid.png",
+      "width": 80,
+      "height": 64,
+      "mode": "RGBA"
+    },
+    {
+      "file": "power_grid_light.png",
+      "width": 80,
+      "height": 64,
+      "mode": "RGBA"
+    },
+    {
+      "file": "power_grid_spark_3x1.png",
+      "width": 48,
+      "height": 16,
+      "mode": "RGBA"
+    },
+    {
+      "file": "question_2x1.png",
+      "width": 16,
+      "height": 16,
+      "mode": "RGBA"
+    },
+    {
+      "file": "radio_studio_hut.png",
+      "width": 48,
+      "height": 40,
+      "mode": "RGBA"
+    },
+    {
+      "file": "radio_studio_hut_light.png",
+      "width": 48,
+      "height": 40,
+      "mode": "RGBA"
+    },
+    {
+      "file": "rain_drop_2x1.png",
+      "width": 12,
+      "height": 6,
+      "mode": "RGBA"
+    },
+    {
+      "file": "rain_overlay_4x1.png",
+      "width": 384,
+      "height": 64,
+      "mode": "RGBA"
+    },
+    {
+      "file": "rain_splash_3x1.png",
+      "width": 24,
+      "height": 4,
+      "mode": "RGBA"
+    },
+    {
+      "file": "rock_1.png",
+      "width": 24,
+      "height": 16,
+      "mode": "RGBA"
+    },
+    {
+      "file": "rock_2.png",
+      "width": 24,
+      "height": 16,
+      "mode": "RGBA"
+    },
+    {
+      "file": "rock_3.png",
+      "width": 24,
+      "height": 16,
+      "mode": "RGBA"
+    },
+    {
+      "file": "scarecrow.png",
+      "width": 32,
+      "height": 48,
+      "mode": "RGBA"
+    },
+    {
+      "file": "shopkeeper_5x3.png",
+      "width": 160,
+      "height": 144,
+      "mode": "RGBA"
+    },
+    {
+      "file": "signpost.png",
+      "width": 24,
+      "height": 40,
+      "mode": "RGBA"
+    },
+    {
+      "file": "signpost_light.png",
+      "width": 24,
+      "height": 40,
+      "mode": "RGBA"
+    },
+    {
+      "file": "snow_overlay_4x1.png",
+      "width": 384,
+      "height": 64,
+      "mode": "RGBA"
+    },
+    {
+      "file": "soil_plot_dry.png",
+      "width": 48,
+      "height": 48,
+      "mode": "RGBA"
+    },
+    {
+      "file": "soil_plot_watered.png",
+      "width": 48,
+      "height": 48,
+      "mode": "RGBA"
+    },
+    {
+      "file": "sparkle_4x1.png",
+      "width": 64,
+      "height": 16,
+      "mode": "RGBA"
+    },
+    {
+      "file": "speech_bubble.png",
+      "width": 32,
+      "height": 24,
+      "mode": "RGBA"
+    },
+    {
+      "file": "storage_chest_2x1.png",
+      "width": 64,
+      "height": 32,
+      "mode": "RGBA"
+    },
+    {
+      "file": "street_lamp.png",
+      "width": 16,
+      "height": 48,
+      "mode": "RGBA"
+    },
+    {
+      "file": "street_lamp_light.png",
+      "width": 16,
+      "height": 48,
+      "mode": "RGBA"
+    },
+    {
+      "file": "terrain_16x4.png",
+      "width": 256,
+      "height": 64,
+      "mode": "RGBA"
+    },
+    {
+      "file": "town_hall.png",
+      "width": 160,
+      "height": 176,
+      "mode": "RGBA"
+    },
+    {
+      "file": "town_hall_light.png",
+      "width": 160,
+      "height": 176,
+      "mode": "RGBA"
+    },
+    {
+      "file": "town_hall_noticeboard.png",
+      "width": 48,
+      "height": 48,
+      "mode": "RGBA"
+    },
+    {
+      "file": "town_hall_noticeboard_light.png",
+      "width": 48,
+      "height": 48,
+      "mode": "RGBA"
+    },
+    {
+      "file": "tree_acacia.png",
+      "width": 48,
+      "height": 64,
+      "mode": "RGBA"
+    },
+    {
+      "file": "tree_karee.png",
+      "width": 48,
+      "height": 64,
+      "mode": "RGBA"
+    },
+    {
+      "file": "tree_pine.png",
+      "width": 48,
+      "height": 64,
+      "mode": "RGBA"
+    },
+    {
+      "file": "tree_round.png",
+      "width": 48,
+      "height": 64,
+      "mode": "RGBA"
+    },
+    {
+      "file": "tree_seasons_4x1.png",
+      "width": 192,
+      "height": 64,
+      "mode": "RGBA"
+    },
+    {
+      "file": "tree_willow.png",
+      "width": 48,
+      "height": 64,
+      "mode": "RGBA"
+    },
+    {
+      "file": "veldbrand_beacon.png",
+      "width": 6,
+      "height": 6,
+      "mode": "RGBA"
+    },
+    {
+      "file": "veldbrand_radio_tower.png",
+      "width": 32,
+      "height": 144,
+      "mode": "RGBA"
+    },
+    {
+      "file": "veldbrand_radio_tower_light.png",
+      "width": 32,
+      "height": 144,
+      "mode": "RGBA"
+    },
+    {
+      "file": "walking_dust_4x1.png",
+      "width": 64,
+      "height": 16,
+      "mode": "RGBA"
+    },
+    {
+      "file": "water_tower.png",
+      "width": 48,
+      "height": 80,
+      "mode": "RGBA"
+    },
+    {
+      "file": "water_tower_light.png",
+      "width": 48,
+      "height": 80,
+      "mode": "RGBA"
+    },
+    {
+      "file": "watering_can.png",
+      "width": 16,
+      "height": 16,
+      "mode": "RGBA"
+    },
+    {
+      "file": "wheelbarrow.png",
+      "width": 32,
+      "height": 24,
+      "mode": "RGBA"
+    },
+    {
+      "file": "windmill.png",
+      "width": 64,
+      "height": 96,
+      "mode": "RGBA"
+    },
+    {
+      "file": "windmill_blades_4x1.png",
+      "width": 256,
+      "height": 96,
+      "mode": "RGBA"
+    },
+    {
+      "file": "windmill_light.png",
+      "width": 64,
+      "height": 96,
+      "mode": "RGBA"
+    },
+    {
+      "file": "your_house.png",
+      "width": 80,
+      "height": 80,
+      "mode": "RGBA"
+    },
+    {
+      "file": "your_house_light.png",
+      "width": 80,
+      "height": 80,
+      "mode": "RGBA"
+    }
+  ]
+}

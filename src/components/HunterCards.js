@@ -58,7 +58,7 @@ export function MissionCard({ quest, lang = "af" }) {
 
   return (
     <Link
-      href="/profile/hunter"
+      href="/games/hunter"
       className="block rounded-2xl border border-cyan-400/40 bg-[#050b18] p-4 transition hover:border-cyan-300"
     >
       <div className="flex items-center justify-between">
@@ -98,7 +98,7 @@ export function HunterPromoCard({ lang = "af", onDismiss }) {
       <p className="mt-1 text-xs leading-relaxed text-neutral-400">{t.promoBody}</p>
       <div className="mt-3 flex items-center gap-3">
         <Link
-          href="/profile/hunter"
+          href="/games/hunter"
           className="rounded-full bg-cyan-400 px-4 py-1.5 text-xs font-bold text-black transition hover:bg-cyan-300"
         >
           {t.promoButton}

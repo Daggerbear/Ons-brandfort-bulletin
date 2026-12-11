@@ -124,6 +124,34 @@ function TabLink({ tab, active, lang, user }) {
   );
 }
 
+// Top bar for every game that is not full screen (chess, sudoku, snake...): one clear way back to Glitch Cafe
+function GameBar() {
+  return (
+    <header
+      className="fixed inset-x-0 top-0 z-40 h-14 border-b backdrop-blur-xl"
+      style={{ background: "linear-gradient(180deg, rgba(11,6,20,.96), rgba(11,6,20,.82))", borderColor: "rgba(168,85,247,.35)", boxShadow: "0 4px 24px rgba(0,0,0,.45)" }}
+    >
+      <div className="mx-auto flex h-full max-w-2xl items-center justify-between px-3">
+        <Link
+          href="/games"
+          className="flex items-center gap-2 rounded-full border border-fuchsia-400/40 bg-fuchsia-500/10 px-3.5 py-1.5 text-sm font-bold text-fuchsia-200 transition active:scale-95"
+        >
+          <span className="text-base leading-none">‹</span>
+          <span>🕹️ Glitch Cafe</span>
+        </Link>
+        <button
+          type="button"
+          aria-label="Radio"
+          onClick={() => window.dispatchEvent(new CustomEvent("toggle-radio"))}
+          className="flex h-9 w-9 items-center justify-center rounded-full border border-orange-500/40 bg-orange-500/10 text-base transition active:scale-90"
+        >
+          📻
+        </button>
+      </div>
+    </header>
+  );
+}
+
 function Shell({ children }) {
   const pathname = usePathname() || "/";
   const { lang, toggleLang } = useLang();
@@ -136,15 +164,18 @@ function Shell({ children }) {
     pathname.startsWith("/admin") ||
     pathname.startsWith("/auth") ||
     pathname.startsWith("/grid") ||
-    GAME_SCREENS.includes(pathname);
+    GAME_SCREENS.includes(pathname) ||
+    CAFE_SCREENS.includes(pathname);
   if (bare) return children;
 
-  const hideTabs = /^\/games\/.+/.test(pathname) || pathname.startsWith("/create");
+  const inGame = /^\/games\/.+/.test(pathname);
+  const hideTabs = inGame || pathname.startsWith("/create");
   const showTabs = !hideTabs;
   const onBusiness = TABS.business.match(pathname);
 
   return (
     <>
+      {inGame ? <GameBar /> : (
       <header className="fixed inset-x-0 top-0 z-40 h-14 border-b border-white/5 bg-black/40 backdrop-blur-xl">
         <div className="mx-auto flex h-full max-w-2xl items-center justify-between px-4">
           <Link href="/" className="flex items-center gap-2 transition hover:opacity-80">
@@ -174,6 +205,7 @@ function Shell({ children }) {
           </div>
         </div>
       </header>
+      )}
 
       <div
         className="flex flex-1 flex-col bg-carbon relative"
@@ -209,7 +241,10 @@ function Shell({ children }) {
 }
 
 // games that open as a full-screen game of their own (no top bar, no tabs)
-const GAME_SCREENS = ["/games/battleship", "/games/brick-breaker", "/games/merge-rush", "/games/idle-empire"];
+const GAME_SCREENS = ["/games/battleship", "/games/brick-breaker", "/games/merge-rush", "/games/idle-empire", "/games/grid"];
+
+// Glitch Cafe hub pages: CafeShell (in src/app/games/layout.js) gives them their own HUD and tab bar
+const CAFE_SCREENS = ["/games", "/games/me", "/games/shop", "/games/leaderboard", "/games/hunter"];
 
 export default function AppShell({ children }) {
   return <Shell>{children}</Shell>;

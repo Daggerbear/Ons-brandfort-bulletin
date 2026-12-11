@@ -19,7 +19,6 @@ const text = {
     search: "Soek 'n groep...",
     all: "Alles",
     join: "Sluit aan op WhatsApp",
-    admin: "Admin",
     rules: "Reëls",
     report: "Rapporteer",
     reportWhy: "Wat is die probleem?",
@@ -38,8 +37,6 @@ const text = {
     expired: "Verval, bevestig om weer te wys",
     confirm: "Nog aktief ✓",
     confirmNote: "Bevestig dat hierdie groep nog aktief is, anders verdwyn dit binnekort van die lys.",
-    remove: "Verwyder",
-    removeAsk: "Verwyder hierdie groep van die Bulletin?",
     note: "Groepe word deur plaaslike mense geplaas en deur ons nagegaan. Die Bulletin bestuur nie hierdie groepe nie.",
   },
   en: {
@@ -49,7 +46,6 @@ const text = {
     search: "Search for a group...",
     all: "All",
     join: "Join on WhatsApp",
-    admin: "Admin",
     rules: "Rules",
     report: "Report",
     reportWhy: "What's the problem?",
@@ -68,8 +64,6 @@ const text = {
     expired: "Expired, confirm to show it again",
     confirm: "Still active ✓",
     confirmNote: "Confirm this group is still active, or it will drop off the list soon.",
-    remove: "Remove",
-    removeAsk: "Remove this group from the Bulletin?",
     note: "Groups are added by local people and checked by us. The Bulletin does not run these groups.",
   },
 };
@@ -155,14 +149,8 @@ export default function GroupsPage() {
     loadGroups();
   };
 
-  const removeMine = async (g) => {
-    if (!window.confirm(t.removeAsk)) return;
-    await supabase.from("whatsapp_groups").delete().eq("id", g.id);
-    loadMine();
-    loadGroups();
-  };
-
   const ageDays = (iso) => (Date.now() - new Date(iso).getTime()) / DAY;
+  const needsYou = mine.filter((g) => g.status !== "approved" || ageDays(g.confirmed_at) > WARN_DAYS);
 
   return (
     <main className="min-h-screen bg-neutral-950 text-white">
@@ -182,11 +170,12 @@ export default function GroupsPage() {
       </header>
 
       <div className="mx-auto max-w-2xl px-4 pb-10">
-        {mine.length > 0 && (
+        {/* your own groups, only while something needs you: waiting, hidden, rejected or time to confirm. Removing a group is done by the admin. */}
+        {needsYou.length > 0 && (
           <section className="mt-6">
             <h2 className="mb-2 text-xs font-bold uppercase tracking-wide text-neutral-400">{t.mine}</h2>
             <div className="space-y-2">
-              {mine.map((g) => {
+              {needsYou.map((g) => {
                 const age = ageDays(g.confirmed_at);
                 const expired = g.status === "approved" && age > EXPIRE_DAYS;
                 const nudge = g.status === "approved" && age > WARN_DAYS;
@@ -209,13 +198,6 @@ export default function GroupsPage() {
                           {t.confirm}
                         </button>
                       )}
-                      <button
-                        type="button"
-                        onClick={() => removeMine(g)}
-                        className="rounded-full border border-neutral-700 px-3 py-1.5 text-xs text-neutral-300 hover:border-red-500"
-                      >
-                        {t.remove}
-                      </button>
                     </div>
                   </div>
                 );
@@ -280,10 +262,11 @@ export default function GroupsPage() {
 
                 <p className="mt-3 text-sm leading-relaxed text-neutral-200">{g.purpose}</p>
 
-                <p className="mt-2 text-xs text-neutral-500">
-                  {t.admin}: {g.admin_name}
-                  {g.join_clicks > 0 && <span> · 👆 {g.join_clicks} {t.taps}</span>}
-                </p>
+                {g.join_clicks > 0 && (
+                  <p className="mt-2 text-xs text-neutral-500">
+                    👆 {g.join_clicks} {t.taps}
+                  </p>
+                )}
 
                 {g.rules && (
                   <div className="mt-2">

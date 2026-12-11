@@ -55,6 +55,9 @@ const text = {
     terms: "Bepalings",
     privacy: "Privaatheid",
     contact: "Kontak",
+    groups: "WhatsApp-groepe",
+    groupsTitle: "Sluit by Brandfort se WhatsApp-groepe aan",
+    groupsBody: "Koop & verkoop, veiligheid, besighede en meer, op een plek.",
   },
   en: {
     seo: "Ons Brandfort Bulletin — Brandfort's community platform",
@@ -82,6 +85,9 @@ const text = {
     terms: "Terms",
     privacy: "Privacy",
     contact: "Contact",
+    groups: "WhatsApp groups",
+    groupsTitle: "Join Brandfort's WhatsApp groups",
+    groupsBody: "Buy & sell, safety, businesses and more, all in one place.",
   },
 };
 
@@ -505,6 +511,20 @@ export default function CommunityHome() {
         </section>
       )}
 
+      <section className="mx-auto mt-3 max-w-2xl px-4">
+        <Link
+          href="/groups"
+          className="flex items-center gap-3 rounded-2xl border border-green-500/40 bg-gradient-to-br from-green-500/15 to-neutral-900 p-3.5 transition hover:border-green-400"
+        >
+          <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-green-500/20 text-2xl">👥</span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-bold">{t.groupsTitle}</span>
+            <span className="block text-xs leading-snug text-neutral-400">{t.groupsBody}</span>
+          </span>
+          <span className="flex-shrink-0 text-lg text-green-400">›</span>
+        </Link>
+      </section>
+
       {/* Filter chips stay under the top bar while you scroll */}
       <div className="sticky top-14 z-30 mt-3 border-y border-neutral-800 bg-neutral-950/95 backdrop-blur-md">
         <div className="scrollbar-hide mx-auto flex max-w-2xl gap-2 overflow-x-auto px-4 py-2.5">
@@ -524,6 +544,12 @@ export default function CommunityHome() {
               {t[chip]}
             </button>
           ))}
+          <Link
+            href="/groups"
+            className="flex-shrink-0 rounded-full border border-green-500/60 px-3.5 py-1.5 text-sm font-medium text-green-300 transition hover:bg-green-500/10"
+          >
+            👥 {t.groups}
+          </Link>
         </div>
       </div>
 

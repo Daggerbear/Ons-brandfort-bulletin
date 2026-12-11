@@ -80,7 +80,7 @@ export function makeTownScene(Phaser, opts) {
           .setDepth(40);
         const zone = this.add.zone(p.x, p.y - sz.zh / 2 - 8, sz.zw, sz.zh).setInteractive({ useHandCursor: true }).setDepth(45);
         zone.on("pointerdown", () => this.tapBuilding(i));
-        return { g, img, plate, zone, sz, base, sig: "" };
+        return { g, img, plate, zone, sz, base, rest: base, sig: "" };
       });
 
       this.ring = this.add.graphics().setDepth(39);
@@ -186,10 +186,22 @@ export function makeTownScene(Phaser, opts) {
     }
 
     // a little squash and stretch on a building
+    // Always measured from the building's resting size (pl.rest), never from its current size.
+    // Before, a quick second tap started from the already-stretched size and every tap added a little more, so a sprite could take over the screen.
     bump(pl, big = 1.1) {
       const o = pl.img || pl.g;
-      const b = pl.img ? o.scaleX : 1;
-      this.tweens.add({ targets: o, scaleX: b * (1 + (big - 1) / 2), scaleY: b * big, duration: 110, yoyo: true, ease: "Back.easeOut" });
+      const rest = pl.img ? pl.rest : 1;
+      this.tweens.killTweensOf(o);
+      o.setScale(rest);
+      this.tweens.add({
+        targets: o,
+        scaleX: rest * (1 + (big - 1) / 2),
+        scaleY: rest * big,
+        duration: 110,
+        yoyo: true,
+        ease: "Back.easeOut",
+        onComplete: () => o.setScale(rest),
+      });
     }
 
     // ---------- touches ----------
@@ -348,7 +360,8 @@ export function makeTownScene(Phaser, opts) {
               pl.g.fillEllipse(0, -6, pl.sz.w * 0.78, 30);
             }
             pl.img.setVisible(open).setAlpha(lv > 0 ? 1 : 0.4).setTint(SECTOR_TINT[k]);
-            pl.img.setScale(pl.base * GROW[tierOf(lv)]);
+            pl.rest = pl.base * GROW[tierOf(lv)];
+            pl.img.setScale(pl.rest);
           } else if (!open) {
             pl.g.clear();
             drawPad(pl.g, p, true);

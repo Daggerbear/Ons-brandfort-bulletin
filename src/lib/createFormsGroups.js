@@ -47,8 +47,8 @@ export const GROUP_FORMS = {
       "Free. We approve it quickly, then everyone in Brandfort can find your group."
     ),
     rules: T(
-      "Net vir groepe waarvan jy 'n admin is. Die skakel word openbaar, so moenie private groepe plaas nie.",
-      "Only for groups you admin. The link becomes public, so don't add private groups."
+      "Enigeen kan 'n groep plaas. Die skakel word openbaar, so plaas net groepe wat oop is vir die dorp.",
+      "Anyone can add a group. The link becomes public, so only add groups that are open to the town."
     ),
     fields: [
       {
@@ -69,9 +69,8 @@ export const GROUP_FORMS = {
       {
         name: "purpose",
         kind: "textarea",
-        required: true,
         max: 200,
-        label: T("Vertel mense kortliks waaroor dit gaan", "Tell people briefly what it's for"),
+        label: T("Waaroor gaan dit? (opsioneel)", "What is it for? (optional)"),
         placeholder: T(
           "bv. Waarskuwings en nuus oor veiligheid in die dorp",
           "e.g. Safety alerts and news for the town"
@@ -104,54 +103,34 @@ export const GROUP_FORMS = {
         ),
       },
       {
-        name: "consent",
-        kind: "chips",
-        required: true,
-        options: [
-          {
-            value: "yes",
-            icon: "✅",
-            af: "Ja, ek is 'n admin en die skakel mag openbaar wees",
-            en: "Yes, I'm an admin and the link may be public",
-          },
-        ],
-        label: T("Bevestig dat jy 'n admin is", "Confirm you're an admin"),
-      },
-      {
         name: "name",
         kind: "text",
-        required: true,
         max: 40,
-        label: T("Jou naam (groep-admin)", "Your name (group admin)"),
-        hint: T("Gebruik jou regte naam.", "Please use your real name."),
+        label: T("Jou naam of die groep-admin se naam (opsioneel)", "Your name or the group admin's name (optional)"),
       },
     ],
     validate: (v, lang) => {
       if ((v.group_name || "").trim().length < 3)
         return T("Die groep se naam is te kort.", "The group name is too short.")[lang];
-      if ((v.purpose || "").trim().length < 10)
-        return T(
-          "Vertel mense asseblief ietsie meer oor die groep (minstens 10 karakters).",
-          "Please tell people a bit more about the group (at least 10 characters)."
-        )[lang];
       if (!isInviteUrl(v.invite_url))
         return T(
           "Dit lyk nie soos 'n WhatsApp-uitnodigingskakel nie. Dit begin gewoonlik met chat.whatsapp.com/",
           "That doesn't look like a WhatsApp invite link. It usually starts with chat.whatsapp.com/"
         )[lang];
-      if ((v.name || "").trim().length < 2)
-        return T("Jou naam is te kort.", "Your name is too short.")[lang];
       return null;
     },
-    build: (v) => ({
-      name: v.group_name.trim(),
-      category: v.category,
-      purpose: v.purpose.trim(),
-      language: v.language,
-      rules: (v.rules || "").trim() || null,
-      invite_url: cleanInviteUrl(v.invite_url),
-      consent_public: v.consent === "yes",
-      admin_name: v.name.trim(),
-    }),
+    build: (v) => {
+      const cat = GROUP_CATS.find((c) => c.value === v.category) || GROUP_CATS[GROUP_CATS.length - 1];
+      return {
+        name: v.group_name.trim(),
+        category: v.category,
+        purpose: (v.purpose || "").trim() || `${cat.af} · ${cat.en}`,
+        language: v.language,
+        rules: (v.rules || "").trim() || null,
+        invite_url: cleanInviteUrl(v.invite_url),
+        consent_public: true,
+        admin_name: (v.name || "").trim() || "Community member",
+      };
+    },
   },
 };

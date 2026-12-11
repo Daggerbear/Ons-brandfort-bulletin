@@ -6,10 +6,7 @@ import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/components/AuthProvider";
 import ProfileShell from "@/components/profile/ProfileShell";
 import ProfileHero from "@/components/profile/ProfileHero";
-import ProfileTabs from "@/components/ProfileTabs";
 import MyPosts from "@/components/MyPosts";
-import { HUNTERS_ENABLED } from "@/lib/features";
-import { useHunter } from "@/lib/useHunter";
 import { useLang } from "@/components/LangProvider";
 
 const GAMES = [
@@ -39,8 +36,7 @@ const text = {
     editBtn: "Wysig profiel",
     close: "Klaar",
     nameLabel: "Vertoonnaam",
-    nameHelp:
-      "Gebruik jou eie naam. Moet asseblief nie 'n besigheidsnaam gebruik nie. Besigheidsrekeninge kom later.",
+    nameHelp: "Gebruik jou eie naam. Jou besigheid het sy eie blad en naam.",
     whatsappLabel: "WhatsApp-nommer (opsioneel)",
     whatsappHelp:
       "Word net gebruik om jou plasings vooraf in te vul. Dit word nooit gewys tensy jy dit self in 'n plasing sit.",
@@ -59,6 +55,18 @@ const text = {
     signOut: "Teken uit",
     back: "← Terug na die Bulletin",
     myBusiness: "My Besigheid",
+    myBusinessSub: "Dashboard, katalogus, plasings en QR",
+    ownerChip: "Besigheidseienaar",
+    haveBiz: "Het jy 'n besigheid in Brandfort?",
+    haveBizSub: "Registreer dit gratis, of eis jou bestaande blad op.",
+    listBiz: "Registreer my besigheid",
+    findBiz: "Vind my besigheid",
+    toolsTitle: "Vinnige gereedskap",
+    toolUpdate: "Plaas 'n opdatering",
+    toolEvent: "Gebeurtenis",
+    toolHiring: "Ek soek werkers",
+    cafe: "Glitch Cafe-profiel",
+    cafeSub: "Vlak, missies, pasmaak en Hunter",
   },
   en: {
     title: "My Profile",
@@ -73,8 +81,7 @@ const text = {
     editBtn: "Edit profile",
     close: "Done",
     nameLabel: "Display name",
-    nameHelp:
-      "Use your own name. Please don't use a business name. Business accounts are coming later.",
+    nameHelp: "Use your own name. Your business has its own page and name.",
     whatsappLabel: "WhatsApp number (optional)",
     whatsappHelp:
       "Only used to prefill your posts. It is never shown unless you put it in a post yourself.",
@@ -93,6 +100,18 @@ const text = {
     signOut: "Sign out",
     back: "← Back to the Bulletin",
     myBusiness: "My Business",
+    myBusinessSub: "Dashboard, catalogue, posts and QR",
+    ownerChip: "Business owner",
+    haveBiz: "Do you run a business in Brandfort?",
+    haveBizSub: "List it for free, or claim your existing page.",
+    listBiz: "List my business",
+    findBiz: "Find my business",
+    toolsTitle: "Quick tools",
+    toolUpdate: "Post an update",
+    toolEvent: "Event",
+    toolHiring: "I'm hiring",
+    cafe: "Glitch Cafe profile",
+    cafeSub: "Level, missions, customise and Hunter",
   },
 };
 
@@ -113,7 +132,6 @@ export default function ProfilePage() {
   const t = text[lang];
 
   const [profile, setProfile] = useState(null); // saved row, or null if none yet
-  const [totalXp, setTotalXp] = useState(0);
   const [status, setStatus] = useState("idle"); // idle | loading | ready | failed
   const [reloadKey, setReloadKey] = useState(0);
   const [name, setName] = useState("");
@@ -126,10 +144,6 @@ export default function ProfilePage() {
   const [editing, setEditing] = useState(false);
 
   const userId = user?.id;
-  const { hunter } = useHunter();
-  const isHunter = HUNTERS_ENABLED && !!hunter;
-  const gamerName = hunter?.gamer_name || "";
-  const gameLabel = GAMES.find((g) => g.slug === profile?.favourite_game)?.label;
 
   useEffect(() => {
     if (!userId) {
@@ -141,9 +155,8 @@ export default function ProfilePage() {
     setStatus("loading");
     Promise.all([
       supabase.from("profiles").select(COLUMNS).eq("id", userId).maybeSingle(),
-      supabase.rpc("my_total_xp"),
       supabase.from("businesses").select("id", { count: "exact", head: true }).eq("owner_id", userId),
-    ]).then(([profileResult, xpResult, ownedResult]) => {
+    ]).then(([profileResult, ownedResult]) => {
       if (!active) return;
       if (profileResult.error) {
         setStatus("failed");
@@ -155,7 +168,6 @@ export default function ProfilePage() {
       setBio(data?.bio ?? "");
       setGame(data?.favourite_game ?? "");
       setWhatsapp(data?.whatsapp ?? "");
-      setTotalXp(xpResult.error ? 0 : Number(xpResult.data) || 0);
       setOwnsBusiness((ownedResult.count ?? 0) > 0);
       setStatus("ready");
     });
@@ -262,24 +274,45 @@ export default function ProfilePage() {
         </div>
       ) : (
         <div className="space-y-4">
-          <ProfileHero
-            user={user}
-            profile={profile}
-            title={t.title}
-            gamerName={isHunter ? gamerName : ""}
-            gameLabel={gameLabel}
-            totalXp={totalXp}
-            signedInAs={t.signedInAs}
-          />
+          <ProfileHero user={user} profile={profile} roleLabel={ownsBusiness ? t.ownerChip : ""} signedInAs={t.signedInAs} />
 
-          <ProfileTabs lang={lang} />
-
-          {ownsBusiness && (
-            <Link href="/my-business" className="pf-row">
-              <span>🏪 {t.myBusiness}</span>
-              <span aria-hidden="true">›</span>
+          {ownsBusiness ? (
+            <Link href="/my-business" className="pf-card block p-4" style={{ borderColor: "var(--pf-accent)" }}>
+              <div className="flex items-center gap-3">
+                <span className="text-3xl">🏪</span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-base font-extrabold">{t.myBusiness}</p>
+                  <p className="pf-muted text-xs">{t.myBusinessSub}</p>
+                </div>
+                <span aria-hidden="true" className="pf-link text-xl">›</span>
+              </div>
             </Link>
+          ) : (
+            <div className="pf-card p-4">
+              <p className="text-base font-extrabold">🏪 {t.haveBiz}</p>
+              <p className="pf-muted mt-1 text-xs">{t.haveBizSub}</p>
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <Link href="/create/business" className="pf-btn block text-center text-sm">{t.listBiz}</Link>
+                <Link href="/besighede" className="pf-btn-ghost block text-center">{t.findBiz}</Link>
+              </div>
+            </div>
           )}
+
+          <div>
+            <p className="pf-eyebrow mb-2">{t.toolsTitle}</p>
+            <div className="grid grid-cols-3 gap-2">
+              {[
+                { href: "/create/update", icon: "📢", label: t.toolUpdate },
+                { href: "/create/event", icon: "📅", label: t.toolEvent },
+                { href: "/create/job?type=job", icon: "💼", label: t.toolHiring },
+              ].map((tool) => (
+                <Link key={tool.href} href={tool.href} className="pf-card flex flex-col items-center gap-1 px-2 py-3 text-center transition active:scale-95">
+                  <span className="text-2xl">{tool.icon}</span>
+                  <span className="text-[11px] font-bold leading-tight">{tool.label}</span>
+                </Link>
+              ))}
+            </div>
+          </div>
 
           {message && !showForm && (
             <p role="status" className={`text-center text-sm ${message.type === "error" ? "pf-bad" : "pf-ok"}`}>
@@ -288,6 +321,14 @@ export default function ProfilePage() {
           )}
 
           <MyPosts userId={userId} lang={lang} />
+
+          <Link href="/games/me" className="pf-row">
+            <span>
+              🎮 {t.cafe}
+              <span className="pf-faint block text-[11px]">{t.cafeSub}</span>
+            </span>
+            <span aria-hidden="true">›</span>
+          </Link>
 
           {!showForm ? (
             <button

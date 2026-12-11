@@ -2,7 +2,7 @@
 import { TIERS, TOP_TIER_BONUS } from "./tiers";
 import { makeBall, stepWorld } from "./physics";
 import { STR } from "./strings";
-import { saveBest, readBest } from "./progress";
+import { saveBest, readBest, readSave, writeSave, clearSave, setResume, takeResume } from "./progress";
 import { makeButton, addSoundToggle, goTo, FONT } from "../core/ui";
 import { makeSfx, readSoundPref } from "../core/sfx";
 import { showLeaderboard } from "../core/Board";
@@ -55,7 +55,100 @@ export function makeMergeScene(Phaser, opts) {
       this.guide = this.add.rectangle(W / 2, (DROP_Y + BOX.floor) / 2, 4, BOX.floor - DROP_Y, 0xffffff, 0.12).setDepth(3);
       this.refreshPreview();
       this.setupInput();
+      this.setupAutoSave();
+
+      // a saved game waiting? CONTINUE brings back the exact pile, NEW GAME starts over
+      const save = readSave();
+      const resume = takeResume();
+      if (save && resume) this.restore(save);
+      else if (save) this.askResume(save);
       this.game.events.emit("scene-change", "play");
+    }
+
+    // ---------- saving ----------
+    saveNow(show) {
+      if (this.mode !== "play" || (!this.score && !this.world.balls.length)) return;
+      const r = (n) => Math.round(n * 10) / 10;
+      writeSave({
+        v: 1,
+        t: Date.now(),
+        score: this.score,
+        maxTier: this.maxTier,
+        cur: this.cur,
+        next: this.next,
+        balls: this.world.balls.map((b) => ({ tier: b.tier, x: r(b.x), y: r(b.y), vx: r(b.vx), vy: r(b.vy), age: Math.round(b.age * 100) / 100 })),
+      });
+      if (show) {
+        floatText(this, W / 2, 420, T.saved, "#4ade80", 44);
+        this.sfx.pop(2);
+        haptic(8);
+      }
+    }
+
+    // saves by itself every 2 seconds, when the tab is hidden and when you leave the game
+    setupAutoSave() {
+      this.saveT = 0;
+      const hide = () => {
+        if (document.visibilityState === "hidden") this.saveNow(false);
+      };
+      const leave = () => this.saveNow(false);
+      let done = false;
+      const cleanup = () => {
+        if (done) return;
+        done = true;
+        this.saveNow(false);
+        document.removeEventListener("visibilitychange", hide);
+        window.removeEventListener("pagehide", leave);
+      };
+      document.addEventListener("visibilitychange", hide);
+      window.addEventListener("pagehide", leave);
+      this.events.once("shutdown", cleanup);
+      this.events.once("destroy", cleanup);
+    }
+
+    restore(save) {
+      this.score = save.score;
+      this.scoreText.setText(String(this.score));
+      this.maxTier = clamp(save.maxTier, 1, TIERS.length);
+      TIERS.forEach((_, i) => this.paintStrip(i));
+      this.glow.setFillStyle(TIERS[this.maxTier - 1].color, 0.2);
+      this.cur = clamp(save.cur, 1, TIERS.length);
+      this.next = clamp(save.next, 1, TIERS.length);
+      this.refreshPreview();
+      save.balls.forEach((b) => {
+        const tier = clamp(Math.round(b.tier), 1, TIERS.length);
+        const r = TIERS[tier - 1].r;
+        const ball = makeBall(tier, clamp(b.x, BOX.l + r, BOX.r - r), Math.min(b.y, BOX.floor - r), b.vx, b.vy);
+        ball.age = b.age;
+        this.attachVisual(ball);
+        this.world.balls.push(ball);
+      });
+      floatText(this, W / 2, 560, T.resumed, "#4ade80", 54);
+    }
+
+    // the question when you press PLAY and a saved game exists
+    askResume(save) {
+      this.mode = "ask";
+      const top = TIERS[clamp(save.maxTier, 1, TIERS.length) - 1];
+      this.add.rectangle(W / 2, H / 2, W, H, 0x000000, 0.8).setDepth(60).setInteractive();
+      this.add.text(W / 2, 400, T.askTitle, style(46, "#facc15", true)).setOrigin(0.5).setDepth(61);
+      this.add.text(W / 2, 480, fill(T.askInfo, { score: save.score, name: `${top.e} ${top.name[L]}` }), style(34, "#ffffff", true)).setOrigin(0.5).setDepth(61);
+      const btn = (y, label, color, fn) => {
+        const g = this.add.graphics().setDepth(61);
+        g.fillStyle(color, 1);
+        g.fillRoundedRect(W / 2 - 220, y - 50, 440, 100, 24);
+        this.add.text(W / 2, y, label, style(40, "#0b0713", true)).setOrigin(0.5).setDepth(62);
+        this.add.zone(W / 2, y, 440, 100).setDepth(63).setInteractive({ useHandCursor: true }).on("pointerdown", fn);
+      };
+      btn(620, T.cont, 0x4ade80, () => {
+        setResume(true);
+        this.scene.restart();
+      });
+      btn(750, T.newGame, 0xfde047, () => {
+        clearSave();
+        this.scene.restart();
+      });
+      btn(880, T.menu, 0x94a3b8, () => goTo(this, "title"));
     }
 
     // ---------- look ----------
@@ -80,7 +173,9 @@ export function makeMergeScene(Phaser, opts) {
       makeButton(this, { x: 24, y: 24, w: 96, h: 80, label: "⏸", size: 38, color: 0x94a3b8, onClick: () => this.pause() });
       addSoundToggle(this, this.sfx, "mrSound", 664, 62);
       this.scoreText = this.add.text(140, 34, "0", style(50, "#ffffff", true)).setDepth(12);
-      this.bestText = this.add.text(140, 100, `${T.best} ${readBest().best}`, style(26, "#94a3b8")).setDepth(12);
+      this.bestShown = readBest().best;
+      this.bestText = this.add.text(140, 100, `${T.best} ${this.bestShown}`, style(26, "#94a3b8")).setDepth(12);
+      makeButton(this, { x: 380, y: 24, w: 96, h: 80, label: "💾", size: 38, color: 0x22d3ee, onClick: () => this.saveNow(true) });
       this.add.text(540, 20, T.next, style(20, "#94a3b8", true)).setOrigin(0.5, 0).setDepth(12);
       this.comboText = this.add.text(W / 2, 150, "", style(34, "#fde047", true)).setOrigin(0.5).setDepth(12);
     }
@@ -237,6 +332,16 @@ export function makeMergeScene(Phaser, opts) {
 
       stepWorld(this.world, dt, (a, b) => this.merge(a, b));
 
+      this.saveT += dt;
+      if (this.saveT > 2) {
+        this.saveT = 0;
+        this.saveNow(false);
+      }
+      if (this.score > this.bestShown) {
+        this.bestShown = this.score;
+        this.bestText.setText(`${T.best} ${this.bestShown}`);
+      }
+
       let risky = false;
       for (const b of this.world.balls) {
         if (b.vis) {
@@ -268,12 +373,16 @@ export function makeMergeScene(Phaser, opts) {
       showPause(this, {
         title: T.paused, resume: T.resume, quit: T.quit,
         onResume: () => (this.paused = false),
-        onQuit: () => goTo(this, "title"),
+        onQuit: () => {
+          this.saveNow(false);
+          goTo(this, "title");
+        },
       });
     }
 
     gameOver() {
       this.mode = "over";
+      clearSave();
       this.sfx.lose();
       haptic([60, 40, 60]);
       shake(this, 300, 0.015);
