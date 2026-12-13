@@ -118,6 +118,7 @@ export default function Jobs() {
       .from("jobs")
       .select("*")
       .eq("is_hidden", false)
+      .gte("created_at", new Date(Date.now() - 90 * 86400000).toISOString()) // jobs stay 3 months
       .order("created_at", { ascending: false });
     if (!error) setListings(data);
     setLoading(false);

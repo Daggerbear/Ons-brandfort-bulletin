@@ -2,6 +2,7 @@
 import { Geist, Geist_Mono } from "next/font/google";
 import { Analytics } from "@vercel/analytics/react";
 import AppShell from "@/components/AppShell";
+import RouteBanner from "@/components/RouteBanner";
 import "./globals.css";
 import BulletinHelper from "@/components/BulletinHelper";
 import { AuthProvider } from "@/components/AuthProvider";
@@ -76,7 +77,10 @@ export default function RootLayout({ children }) {
       <body className="min-h-full flex flex-col">
         <AuthProvider>
           <LangProvider>
-            <AppShell>{children}</AppShell>
+            <AppShell>
+              <RouteBanner />
+              {children}
+            </AppShell>
             <BulletinHelper />
             {/* The actual player is back */}
             <RadioPlayer /> 

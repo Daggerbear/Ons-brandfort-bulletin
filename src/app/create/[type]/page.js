@@ -123,6 +123,28 @@ export default function CreatePage() {
     setPreview(null);
     setStatus("idle");
     setError("");
+
+    // Text typed in the home Quick post box before signing in
+    {
+      try {
+        const d = JSON.parse(localStorage.getItem("bb_quick_draft") || "null");
+        const forThisForm = d && (d.type ? d.type === type : type === "share");
+        if (forThisForm && Date.now() - (d.at || 0) < 60 * 60 * 1000) {
+          if (d.text && type === "share") setValues((p) => ({ ...p, content: d.text, ...(d.cat ? { category: d.cat } : {}) }));
+          else if (d.text) setValues((p) => ({ ...p, title: d.text.slice(0, 80), description: d.text }));
+          if (d.photo) {
+            fetch(d.photo)
+              .then((r) => r.blob())
+              .then((b) => {
+                const f = new File([b], "photo.jpg", { type: b.type || "image/jpeg" });
+                setPhoto(f);
+                setPreview(URL.createObjectURL(f));
+              })
+              .catch(() => {});
+          }
+        }
+      } catch {}
+    }
   }, [type, resetKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Load the saved profile so forms can prefill name and WhatsApp number
@@ -229,6 +251,9 @@ export default function CreatePage() {
       const val = String(values[f.name] ?? "").trim();
       if (key && val) remember(key, val);
     });
+    try {
+      localStorage.removeItem("bb_quick_draft");
+    } catch {}
     setStatus("done");
   }
 

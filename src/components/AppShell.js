@@ -5,7 +5,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/components/AuthProvider";
+import { supabase } from "@/lib/supabase";
 import Avatar from "@/components/Avatar";
+import QuickSheet from "@/components/QuickSheet";
+import ClaimSheet from "@/components/ClaimSheet";
 import { useLang } from "@/components/LangProvider";
 
 const COMMUNITY_PREFIXES = [
@@ -33,7 +36,7 @@ const TABS = {
 };
 
 const CREATE_COMMUNITY = [
-  { icon: "💬", af: "Deel iets", en: "Share something", hintAf: "Vra, nuus, dankie", hintEn: "Ask, news, thanks", href: "/create/share" },
+  { icon: "💬", af: "Deel iets", en: "Share something", hintAf: "Vra, nuus, dankie", hintEn: "Ask, news, thanks", href: "/?post=1" },
   { icon: "🛒", af: "Verkoop iets", en: "Sell something", hintAf: "Foto, prys, klaar", hintEn: "Photo, price, done", href: "/create/sell" },
   { icon: "🏠", af: "Huis of kamer", en: "House or room", hintAf: "Te huur of te koop", hintEn: "To rent or for sale", href: "/create/housing" },
   { icon: "💼", af: "Werk", en: "Work", hintAf: "Werkers aanstel of werk soek", hintEn: "Hiring or job seeking", href: "/create/job" },
@@ -51,8 +54,11 @@ const CREATE_BUSINESS = [
   { icon: "📢", af: "Plaas 'n opdatering", en: "Post an update", hintAf: "Spesiale aanbiedings, nuwe voorraad", hintEn: "Special, new stock", href: "/create/update" },
   { icon: "🏪", af: "Registreer my besigheid", en: "List my business", hintAf: "Gratis, die hele dorp sien jou", hintEn: "Free, everyone sees you", href: "/create/business" },
   { icon: "💼", af: "Ek soek werkers", en: "I'm hiring", hintAf: "Plaas 'n vakature", hintEn: "Post a vacancy", href: "/create/job?type=job" },
-  { icon: "🎯", af: "Word uitgelig", en: "Get featured", hintAf: "Vra Jaco vir meer inligting", hintEn: "Ask Jaco about the options", external: true, href: (lang) => `https://wa.me/27603661384?text=${encodeURIComponent(FEATURED_MSG[lang])}` },
 ];
+
+// The last box on the business sheet changes: Claim before they own one, Dashboard after
+const CLAIM_ITEM = { icon: "🔑", af: "Maak aanspraak op my besigheid", en: "Claim my business", hintAf: "Soek joune, stuur 'n aanvraag", hintEn: "Find yours, send a request", action: "claim" };
+const DASH_ITEM = { icon: "📊", af: "My paneel", en: "My dashboard", hintAf: "Bestuur jou besigheid", hintEn: "Manage your business", href: "/my-business" };
 
 const text = {
   af: { sos: "Nood", toggle: "EN", createTitle: "Wat wil jy plaas?", businessTitle: "Wat wil jy doen?", createAria: "Plaas iets" },
@@ -62,7 +68,26 @@ const text = {
 function CreateSheet({ open, onClose, lang, business }) {
   const t = text[lang];
   const pathname = usePathname();
-  const items = business ? CREATE_BUSINESS : CREATE_COMMUNITY;
+  const { user } = useAuth();
+  const [owns, setOwns] = useState(false);
+  const items = business ? [...CREATE_BUSINESS, owns ? DASH_ITEM : CLAIM_ITEM] : CREATE_COMMUNITY;
+
+  // does this account already own a business? Check when the sheet opens
+  useEffect(() => {
+    if (!open || !business || !user?.id) {
+      if (!user?.id) setOwns(false);
+      return;
+    }
+    let alive = true;
+    supabase
+      .from("businesses")
+      .select("id", { count: "exact", head: true })
+      .eq("owner_id", user.id)
+      .then(({ count }) => alive && setOwns((count ?? 0) > 0));
+    return () => {
+      alive = false;
+    };
+  }, [open, business, user?.id]);
 
   useEffect(() => { onClose(); }, [pathname]);
   useEffect(() => {
@@ -94,6 +119,11 @@ function CreateSheet({ open, onClose, lang, business }) {
                 </span>
               </>
             );
+            if (item.action === "claim") {
+              return (
+                <button key={item.en} type="button" onClick={() => { onClose(); window.dispatchEvent(new CustomEvent("open-claim")); }} className={`${className} text-left`}>{content}</button>
+              );
+            }
             return item.external ? (
               <a key={item.en} href={href} target="_blank" rel="noopener noreferrer" onClick={onClose} className={className}>{content}</a>
             ) : (
@@ -157,6 +187,24 @@ function Shell({ children }) {
   const { lang, toggleLang } = useLang();
   const { user } = useAuth();
   const [createOpen, setCreateOpen] = useState(false);
+  const [quickOpen, setQuickOpen] = useState(false);
+  const [claimOpen, setClaimOpen] = useState(false);
+
+  useEffect(() => {
+    const open = () => setClaimOpen(true);
+    window.addEventListener("open-claim", open);
+    return () => window.removeEventListener("open-claim", open);
+  }, []);
+
+  // the "More" button in the Quick post box opens the full list
+  useEffect(() => {
+    const open = () => {
+      setQuickOpen(false);
+      setCreateOpen(true);
+    };
+    window.addEventListener("open-create-sheet", open);
+    return () => window.removeEventListener("open-create-sheet", open);
+  }, []);
   const t = text[lang];
 
   // /grid is a full-screen game: no top bar and no bottom tabs, it brings its own back button
@@ -226,13 +274,15 @@ function Shell({ children }) {
             <div className="mx-auto grid h-16 max-w-2xl grid-cols-5">
               <TabLink tab={TABS.community} active={TABS.community.match(pathname)} lang={lang} user={user} />
               <TabLink tab={TABS.business} active={onBusiness} lang={lang} user={user} />
-              <button type="button" onClick={() => setCreateOpen(true)} aria-label={t.createAria} className="relative flex items-center justify-center group">
+              <button type="button" onClick={() => (onBusiness ? setCreateOpen(true) : setQuickOpen(true))} aria-label={t.createAria} className="relative flex items-center justify-center group">
                 <span className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-orange-400 to-orange-600 text-2xl font-light leading-none text-black shadow-[0_0_18px_rgba(249,115,22,0.55)] transition-all duration-300 group-active:scale-95 group-hover:shadow-[0_0_26px_rgba(249,115,22,0.8)]">+</span>
               </button>
               <TabLink tab={TABS.cafe} active={TABS.cafe.match(pathname)} lang={lang} user={user} />
               <TabLink tab={TABS.me} active={TABS.me.match(pathname)} lang={lang} user={user} />
             </div>
           </nav>
+          {claimOpen && <ClaimSheet onClose={() => setClaimOpen(false)} />}
+          {quickOpen && <QuickSheet onClose={() => setQuickOpen(false)} />}
           <CreateSheet open={createOpen} onClose={() => setCreateOpen(false)} lang={lang} business={onBusiness} />
         </>
       )}

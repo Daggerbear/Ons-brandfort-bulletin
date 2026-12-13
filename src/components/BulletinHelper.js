@@ -15,6 +15,12 @@ import { Avatar, CSS, TAG_ICONS } from "@/components/helper/HelperParts";
 export default function BulletinHelper() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  // lets the home page search bar open Lientjie
+  useEffect(() => {
+    const openIt = () => setOpen(true);
+    window.addEventListener("open-lientjie", openIt);
+    return () => window.removeEventListener("open-lientjie", openIt);
+  }, []);
   const { lang, setLang } = useLang();
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");

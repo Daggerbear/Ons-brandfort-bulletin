@@ -1,12 +1,14 @@
 // src/app/page.js
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, Suspense } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/components/AuthProvider";
 import { useLang } from "@/components/LangProvider";
 import { timeAgo } from "@/lib/feedUi";
 import { trackEvent } from "@/lib/analytics";
+import Avatar from "@/components/Avatar";
+import QuickPost from "@/components/QuickPost";
 import LiveTicker from "@/components/LiveTicker";
 import FeaturedCarousel from "@/components/FeaturedCarousel";
 import InstallButton from "@/components/InstallButton";
@@ -19,10 +21,10 @@ import { useHunter } from "@/lib/useHunter";
 
 const PAGE_SIZE = 20;
 const AD_EVERY = 10; // a sponsored card after every 10th main post
-const LISTING_EVERY = 5; // so every 6th card is a Buy & Sell listing
+const LISTING_EVERY = 4; // so every 6th card is a Buy & Sell listing
 const MISSION_EVERY = 7; // a mission card after every 7th main post (Hunters only)
 const PROMO_AT = 3; // the "Become a Hunter" card appears after the 3rd post
-const SHOW_HOUSING_IN_ALL = false; // housing still has its own chip
+const SHOW_HOUSING_IN_ALL = true; // housing still has its own chip
 
 function isSeeker(job) {
   return String(job.type || "").toLowerCase().includes("seek");
@@ -42,7 +44,8 @@ const text = {
     post: "Feed",
     classified: "Koop & Verkoop",
     housing: "Behuising",
-    job: "Soek werk",
+    job: "Werk",
+    eventTag: "Gebeurtenis",
     empty: "Nog niks hier nie. Wees die eerste om iets te plaas!",
     more: "Wys meer",
     forRent: "Te huur",
@@ -56,6 +59,12 @@ const text = {
     privacy: "Privaatheid",
     contact: "Kontak",
     groups: "WhatsApp-groepe",
+    composer: "Wat gebeur in Brandfort?",
+    qSell: "Verkoop",
+    qEvent: "Gebeurtenis",
+    qLost: "Verloor/gevind",
+    qJob: "Werk",
+    emptyCta: "Wees die eerste, kies hier onder:",
     groupsTitle: "Sluit by Brandfort se WhatsApp-groepe aan",
     groupsBody: "Koop & verkoop, veiligheid, besighede en meer, op een plek.",
   },
@@ -72,7 +81,8 @@ const text = {
     post: "Feed",
     classified: "Buy & Sell",
     housing: "Housing",
-    job: "Looking for work",
+    job: "Jobs",
+    eventTag: "Event",
     empty: "Nothing here yet. Be the first to post something!",
     more: "Show more",
     forRent: "For rent",
@@ -86,10 +96,23 @@ const text = {
     privacy: "Privacy",
     contact: "Contact",
     groups: "WhatsApp groups",
+    composer: "What's happening in Brandfort?",
+    qSell: "Sell",
+    qEvent: "Event",
+    qLost: "Lost/found",
+    qJob: "Job",
+    emptyCta: "Be the first, pick one below:",
     groupsTitle: "Join Brandfort's WhatsApp groups",
     groupsBody: "Buy & sell, safety, businesses and more, all in one place.",
   },
 };
+
+const QUICK = [
+  { icon: "🛒", label: "qSell", href: "/create/sell" },
+  { icon: "📅", label: "qEvent", href: "/create/event" },
+  { icon: "🔍", label: "qLost", href: "/create/share?cat=lost" },
+  { icon: "💼", label: "qJob", href: "/create/job" },
+];
 
 const CHIPS = ["all", "post", "classified", "housing", "job"];
 
@@ -163,7 +186,7 @@ export default function CommunityHome() {
           .eq("is_hidden", false)
           .gte("created_at", cutoff.toISOString())
           .order("created_at", { ascending: false })
-          .limit(40),
+          .limit(100),
         supabase
           .from("classifieds")
           .select("id, title, price, price_on_request, category, image_url, created_at")
@@ -184,12 +207,13 @@ export default function CommunityHome() {
           .from("jobs")
           .select("id, title, type, category, created_at")
           .eq("is_hidden", false)
+          .gte("created_at", new Date(Date.now() - 90 * 86400000).toISOString())
           .eq("is_filled", false)
           .order("created_at", { ascending: false })
           .limit(15),
         supabase
           .from("events")
-          .select("id, title, date, time, image_url")
+          .select("id, title, date, time, image_url, created_at")
           .eq("status", "approved")
           .order("created_at", { ascending: false })
           .limit(8),
@@ -299,10 +323,10 @@ export default function CommunityHome() {
   };
 
   const { mainStream, listings } = useMemo(() => {
-    const seekers = data.jobs.filter(isSeeker);
     const main = [
       ...data.posts.map((x) => ({ kind: "post", key: `post-${x.id}`, at: x.created_at, row: x })),
-      ...seekers.map((x) => ({ kind: "job", key: `job-${x.id}`, at: x.created_at, row: x })),
+      ...data.jobs.map((x) => ({ kind: "job", key: `job-${x.id}`, at: x.created_at, row: x })),
+      ...data.events.map((x) => ({ kind: "event", key: `event-${x.id}`, at: x.created_at, row: x })),
       ...(SHOW_HOUSING_IN_ALL
         ? data.housing.map((x) => ({ kind: "housing", key: `housing-${x.id}`, at: x.created_at, row: x }))
         : []),
@@ -410,6 +434,7 @@ export default function CommunityHome() {
           key={item.key}
           href="/classifieds"
           icon="🛒"
+          badge="sell"
           tag={t.classified}
           tagClass="text-amber-400"
           title={r.title}
@@ -435,11 +460,28 @@ export default function CommunityHome() {
           key={item.key}
           href="/housing"
           icon="🏠"
+          badge="house"
           tag={tag}
           tagClass="text-sky-400"
           title={r.title}
           meta={meta}
           price={formatPrice(r.price, r.price_on_request, t)}
+          image={r.image_url}
+          ago={timeAgo(r.created_at, lang)}
+        />
+      );
+    }
+    if (item.kind === "event") {
+      return (
+        <ListingCard
+          key={item.key}
+          href={`/events/${r.id}`}
+          icon="📅"
+          badge="event"
+          tag={t.eventTag}
+          tagClass="text-orange-400"
+          title={r.title}
+          meta={[r.date, r.time].filter(Boolean).join(" · ")}
           image={r.image_url}
           ago={timeAgo(r.created_at, lang)}
         />
@@ -452,6 +494,7 @@ export default function CommunityHome() {
         key={item.key}
         href="/jobs"
         icon="💼"
+        badge={seeking ? "job_seeker" : "hiring"}
         tag={seeking ? t.seeking : t.hiring}
         tagClass="text-emerald-400"
         title={r.title}
@@ -494,6 +537,23 @@ export default function CommunityHome() {
           </section>
         )}
 
+        <section className="rounded-2xl border border-neutral-800 bg-neutral-900/80 p-3">
+          <Suspense fallback={null}>
+            <QuickPost />
+          </Suspense>
+          <div className="mt-4 grid grid-cols-4 gap-2">
+            {QUICK.map((q) => (
+              <Link
+                key={q.href}
+                href={q.href}
+                className="flex flex-col items-center gap-1 rounded-xl border border-neutral-800 bg-neutral-950 py-2 text-center transition active:scale-95 hover:border-orange-500"
+              >
+                <span className="text-xl">{q.icon}</span>
+                <span className="text-[11px] font-semibold text-neutral-300">{t[q.label]}</span>
+              </Link>
+            ))}
+          </div>
+        </section>
       </div>
 
       <FeaturedCarousel lang={lang} />
@@ -510,20 +570,6 @@ export default function CommunityHome() {
           </div>
         </section>
       )}
-
-      <section className="mx-auto mt-3 max-w-2xl px-4">
-        <Link
-          href="/groups"
-          className="flex items-center gap-3 rounded-2xl border border-green-500/40 bg-gradient-to-br from-green-500/15 to-neutral-900 p-3.5 transition hover:border-green-400"
-        >
-          <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-green-500/20 text-2xl">👥</span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm font-bold">{t.groupsTitle}</span>
-            <span className="block text-xs leading-snug text-neutral-400">{t.groupsBody}</span>
-          </span>
-          <span className="flex-shrink-0 text-lg text-green-400">›</span>
-        </Link>
-      </section>
 
       {/* Filter chips stay under the top bar while you scroll */}
       <div className="sticky top-14 z-30 mt-3 border-y border-neutral-800 bg-neutral-950/95 backdrop-blur-md">
@@ -561,7 +607,19 @@ export default function CommunityHome() {
             <SkeletonPostCard />
           </>
         ) : withExtras.length === 0 ? (
-          <p className="py-10 text-center text-sm text-neutral-500">{t.empty}</p>
+          <div className="py-10 text-center">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/ui/lientjie/lientjie_sleeping.png" alt="" width={96} height={96} className="mx-auto mb-2 h-24 w-24" style={{ imageRendering: "pixelated" }} />
+            <p className="text-sm text-neutral-400">{t.empty}</p>
+            <p className="mt-1 text-xs text-neutral-500">{t.emptyCta}</p>
+            <div className="mt-4 flex justify-center gap-2">
+              {QUICK.map((q) => (
+                <Link key={q.href} href={q.href} className="rounded-full border border-orange-500/50 px-3.5 py-2 text-sm font-semibold text-orange-300 transition active:scale-95">
+                  {q.icon} {t[q.label]}
+                </Link>
+              ))}
+            </div>
+          </div>
         ) : (
           withExtras.map(renderItem)
         )}
