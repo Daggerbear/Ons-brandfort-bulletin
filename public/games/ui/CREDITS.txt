@@ -1,0 +1,2 @@
+UI sprites: "UI Pack - Pixel Adventure" by Kenney (www.kenney.nl), CC0. Packed into one atlas.
+(The earlier ui.png / ui.json from Crusenho is no longer used and can be deleted.)

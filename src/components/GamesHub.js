@@ -21,6 +21,7 @@ const games = [
   { name: "Sudoku", icon: "🔢", desc: { en: "3 difficulty levels.", af: "3 moeilikheidsvlakke." }, href: "/games/sudoku", color: "purple", group: "puzzle" },
   { name: "Riddle Rush", icon: "🧩", desc: { en: "Daily riddle, 3 tries.", af: "Daaglikse raaisel, 3 pogings." }, href: "/games/riddle-rush", color: "pink", group: "puzzle", badge: { en: "DAILY", af: "DAAGLIKS" } },
   { name: "Merge Rush", icon: "👑", desc: { en: "Drop, merge and climb to the crown.", af: "Los val, smelt saam en klim tot by die kroon." }, href: "/games/merge-rush", color: "cyan", group: "puzzle" },
+  { name: "Glitch Guard", icon: "🛡️", desc: { en: "Tower defence. Hold the line for months.", af: "Torinkverdediging. Hou die linie vir maande." }, href: "/games/glitch-guard", color: "cyan", group: "puzzle", badge: { en: "NEW", af: "NUUT" } },
   { name: "Block Rush", icon: "🧱", desc: { en: "Falling block puzzle.", af: "Val-blok-raaisel." }, href: "/games/block-rush", color: "cyan", group: "arcade" },
   { name: "Whack-a-Mole", icon: "🔨", desc: { en: "Tap the mole, beat the clock.", af: "Tik die mol, klop die horlosie." }, href: "/games/whack-a-mole", color: "purple", group: "arcade" },
   { name: "Snake", icon: "🐍", desc: { en: "Classic snake, swipe controls.", af: "Klassieke slang, beheer met swiep." }, href: "/games/snake", color: "green", group: "arcade" },

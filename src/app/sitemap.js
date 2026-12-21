@@ -36,6 +36,7 @@ export default async function sitemap() {
     '/games/brick-breaker',
     '/games/merge-rush',
     '/games/idle-empire',
+    '/games/glitch-guard',
     '/games/hue-hoard',
     '/games/merge-collect',
     '/housing',

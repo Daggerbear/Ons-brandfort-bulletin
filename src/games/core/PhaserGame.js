@@ -1,6 +1,7 @@
 // src/games/core/PhaserGame.js
 "use client";
 import { useEffect, useRef } from "react";
+import { preloadUi, finishUi } from "./uiSkin";
 
 // Mounts one Phaser game inside a div. Every game in Glitch Cafe will use this.
 //
@@ -8,6 +9,31 @@ import { useEffect, useRef } from "react";
 //         It is called in the browser only, after Phaser has loaded, so nothing breaks on the server.
 // width/height: the game's own coordinate space. 720 x 1280 is portrait phone size and looks
 //               sharp on high-resolution screens. The canvas scales to fit the screen.
+// Loads the shared pixel-art UI skin first, then starts the game's own first scene.
+// If anything about that fails the game still starts, just with the old look.
+function withUiBoot(Phaser, list) {
+  try {
+    const f = list[0];
+    const key = typeof f === "function" ? new f().sys.settings.key : f.key || (f.sys && f.sys.settings.key);
+    if (!key) return list;
+    class UiBoot extends Phaser.Scene {
+      constructor() {
+        super("__uiboot");
+      }
+      preload() {
+        preloadUi(this);
+      }
+      create() {
+        finishUi(this);
+        this.scene.start(key);
+      }
+    }
+    return [UiBoot, ...list];
+  } catch {
+    return list;
+  }
+}
+
 export default function PhaserGame({
   scenes,
   width = 720,
@@ -38,7 +64,7 @@ export default function PhaserGame({
         scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
         render: { antialias: true },
         input: { activePointers: 2 },
-        scene: [].concat(scenes(Phaser)),
+        scene: withUiBoot(Phaser, [].concat(scenes(Phaser))),
       });
       if (onReady) onReady(game, Phaser);
     })();

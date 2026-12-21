@@ -2,6 +2,9 @@
 // The rules of Brandfort Grid. No Phaser and no React in here, so it can be tested on its own.
 import { CROPS, cropOf, DAY_SECONDS, START_COINS, START_POS, PLOT_POS } from "./data";
 
+import { KINDS } from "./clearing";
+import { mineHit } from "./mine";
+
 export const SAVE_KEY = "brandfort_grid_v1";
 
 export function fmt(n) {
@@ -20,6 +23,12 @@ export function fmtTime(sec) {
 
 export function freshState() {
   return {
+    v: 2,
+    bag: {}, // wood, stone and fibre from clearing
+    hits: {},
+    cleared: {},
+    owned: {}, // things bought from the shop
+    friends: {}, // hearts with the townsfolk
     coins: START_COINS,
     seeds: { tomato: 3 },
     crops: {},
@@ -39,6 +48,9 @@ export function loadState() {
     if (raw) {
       const p = JSON.parse(raw);
       Object.assign(s, p);
+      if (!p.v && s.x >= 3100) [s.x, s.y] = [5240, 640]; // the house moved
+      s.v = 2;
+      if (s.x > 2630 && s.x < 2970 && s.y > 185 && s.y < 530) [s.x, s.y] = [2800, 560]; // the greenhouse was built here
       s.seeds = p.seeds || {};
       s.crops = p.crops || {};
       s.met = p.met || {};
@@ -209,13 +221,38 @@ export class Store {
       } else this.toasts.push({ growing: info.left });
       return;
     }
+    if (["ore", "bug", "ladder"].includes(spot.kind)) {
+      mineHit(this, spot);
+      this.near = null;
+      return;
+    }
+    if (spot.kind === "clear") {
+      const k = KINDS[spot.type];
+      if (this.s.cleared[spot.key]) return;
+      this.s.hits[spot.key] = (this.s.hits[spot.key] || 0) + 1;
+      this.sfx.push("pop");
+      if (this.s.hits[spot.key] >= k.hits) {
+        this.s.cleared[spot.key] = 1;
+        delete this.s.hits[spot.key];
+        this.s.bag[k.item] = (this.s.bag[k.item] || 0) + k.n;
+        this.float(spot.cx, spot.cy - 40, `+${k.n} ${{ wood: "🪵", stone: "🪨", fibre: "🌿" }[k.item]}`);
+        this.near = null;
+      }
+      return;
+    }
+    if (spot.kind === "door") {
+      [this.s.x, this.s.y] = spot.to;
+      this.sfx.push("pop");
+      if (spot.visit && this.api) this.remote(() => this.api.visit(spot.visit).then(() => null));
+      return;
+    }
     if (spot.kind === "npc") {
       this.s.met[spot.id] = (this.s.met[spot.id] || 0) + 1;
       this.dialog = { kind: "npc", id: spot.id, line: 0, first: this.s.met[spot.id] === 1 };
       return;
     }
     if (["townhall", "market", "arcade"].includes(spot.kind) && this.api) this.remote(() => this.api.visit(spot.kind).then(() => null));
-    this.dialog = { kind: spot.kind };
+    this.dialog = { kind: spot.kind, id: spot.id };
   }
   doPlant(plotIndex, cropId, now = nowOf(this.s)) {
     if (!plant(this.s, plotIndex, cropId, now)) return false;

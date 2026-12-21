@@ -1,29 +1,23 @@
 // src/games/grid/GridScene.js
 // The town: a walkable top-down world with a farm, shops, a day and night cycle and fireflies.
-import { WORLD_W, WORLD_H, SPOTS, COLLIDERS, TREES, LAMPS, PLOT_POS, SCENERY, cropOf, PLAYER_SPEED, PLAYER_R } from "./data";
-import { hourOf, sunlight, plotInfo, fmtTime, nowOf } from "./engine";
+import { WORLD_W, WORLD_H, SPOTS, COLLIDERS, TREES, LAMPS, PLOT_POS, areaOf, SCENERY, cropOf, PLAYER_SPEED, PLAYER_R } from "./data";
+import { plotInfo, fmtTime, nowOf } from "./engine";
 import { STR } from "./strings";
-import { drawTownHall, drawArcade, drawHouse, drawMarket, drawRadio, drawTree, drawLamp, drawPlot, drawPlayer, drawNpc, drawSite } from "./art";
+import { drawTree, drawLamp, drawPlot, drawPlayer, drawNpc, drawSite } from "./art";
 import { loadSprites, crispAll, has, SPR, BUILDING_KEYS, TREE_KEYS, CROP_ROWS } from "./sprites";
+import { BUILDINGS, WINDOWS, PLANT_SPOTS } from "./layout";
+import { updateLight } from "./lighting";
+import { updatePlots } from "./plots";
+import { addClearing, updateClearing } from "./clearing";
+import { addTownfolk, updateTownfolk } from "./townfolk";
+import { drawInteriors } from "./interiors";
+import { addShop, updateShop } from "./shop";
+import { addBuild, updateBuild } from "./build";
+import { drawGround } from "./ground";
+import { drawHomestead } from "./homestead";
 import { FONT } from "../core/ui";
 import { burst, floatText, haptic } from "../core/juice";
 
-const BUILDINGS = [
-  { id: "townhall", draw: drawTownHall, x: 800, y: 560, scale: 1.8, name: "townhall" },
-  { id: "arcade", draw: drawArcade, x: 420, y: 780, scale: 1.7, name: "arcade" },
-  { id: "house", draw: drawHouse, x: 380, y: 1190, scale: 1.6, name: "house" },
-  { id: "market", draw: drawMarket, x: 1200, y: 1100, scale: 1.6, name: "market" },
-  { id: "radio", draw: drawRadio, x: 1180, y: 790, scale: 1.7, name: "radio" },
-];
-// where the warm window lights are, for the night glow: [x, y, w, h]. Only used for buildings that still use the drawn shapes
-// (a building with a custom sprite gets its own light mask instead)
-const WINDOWS = {
-  townhall: [[715, 520, 22, 18], [745, 520, 22, 18], [840, 520, 22, 18], [870, 520, 22, 18], [790, 535, 24, 34]],
-  arcade: [[380, 750, 30, 20], [440, 750, 30, 20]],
-  house: [[350, 1170, 22, 18], [405, 1170, 22, 18]],
-};
-// where the six plants of a farm plot stand, in sprite pixels from the middle of the plot
-const PLANT_SPOTS = [[-14, 0], [0, 0], [14, 0], [-14, 19], [0, 19], [14, 19]];
 const R = PLAYER_R;
 
 // opts: { store, sfx, lang }
@@ -50,6 +44,7 @@ export function makeGridScene(Phaser, opts) {
       };
       mk("g_lientjie_anim", "g_lientjie", 7, 6, -1);
       mk("g_sparkle_anim", "g_sparkle", 3, 6, -1);
+      mk("g_blades_anim", "g_blades", 3, 6, -1);
       mk("g_dust_anim", "g_dust", 3, 10, 0);
     }
 
@@ -78,11 +73,10 @@ export function makeGridScene(Phaser, opts) {
       this.stepT = 0;
       this.frame = 0;
       this.plotSig = PLOT_POS.map(() => "");
-      this.cameras.main.setBounds(0, 0, WORLD_W, WORLD_H);
+      this.area = areaOf(s.x);
+      this.cameras.main.setBounds(...this.area.cam).setZoom(this.area.zoom || 1);
       this.cameras.main.fadeIn(350, 0, 0, 0);
-
-      this.drawGround();
-
+      drawGround(this);
       // trees, lamps and glows
       this.trees = TREES.map(([x, y], i) => {
         const key = TREE_KEYS[i % TREE_KEYS.length];
@@ -105,7 +99,6 @@ export function makeGridScene(Phaser, opts) {
         const core = this.add.circle(x, y - 24, 12, 0xfffbe0, 0).setDepth(71);
         return { halo, core };
       });
-
       // buildings with name plates
       BUILDINGS.forEach((b) => {
         this.placeBuilding(BUILDING_KEYS[b.id], b.x, b.y, () => {
@@ -128,7 +121,6 @@ export function makeGridScene(Phaser, opts) {
         this.radioLight = this.add.circle(1180, 722, 7, 0xef4444, 1).setDepth(50);
       }
       this.tweens.add({ targets: this.radioLight, alpha: 0.1, duration: 700, yoyo: true, repeat: -1 });
-
       // two finished buildings at the top of town
       SCENERY.forEach((sc) => {
         this.placeBuilding(sc.type === "power" ? "g_power_grid" : "g_water_tower", sc.x, sc.y, () => {
@@ -137,20 +129,31 @@ export function makeGridScene(Phaser, opts) {
         });
         this.add.text(sc.x, sc.y + 8, T.names[sc.type], { ...font(15), backgroundColor: "#000000b3", padding: { x: 5, y: 2 } }).setOrigin(0.5, 0).setDepth(40);
       });
-
       // windmill and small props
       this.solid = [];
-      if (this.placeBuilding("g_windmill", 1220, 360, () => {})) this.solid.push([1170, 320, 100, 40]);
+      if (this.placeBuilding("g_windmill", 1220, 360, () => {})) {
+        this.solid.push([1170, 320, 100, 40]);
+        if (has(this, "g_blades")) this.add.sprite(1220, 360, "g_blades", 0).setOrigin(0.5, 1).setScale(SPR).setDepth(10 + 3.62).play("g_blades_anim");
+      }
       [
         ["bush_1", 580, 560], ["bush_2", 1030, 560], ["bush_3", 250, 800], ["flower_patch_1", 640, 530], ["flower_patch_2", 965, 530],
         ["flower_patch_3", 250, 1200], ["grass_tuft_1", 560, 380], ["grass_tuft_2", 1080, 420], ["grass_tuft_1", 450, 1000],
-        ["grass_tuft_2", 1100, 960], ["rock_1", 1350, 780], ["rock_2", 330, 450], ["bench_1", 640, 745], ["barrel", 1325, 1100], ["crate", 1075, 1100],
+        ["grass_tuft_2", 1100, 960], ["rock_1", 1350, 780], ["rock_2", 330, 450], ["bench_1", 560, 910], ["barrel", 1325, 1100], ["crate", 1075, 1100],
       ].forEach(([name, x, y]) => {
         if (has(this, `g_${name}`)) this.add.image(x, y, `g_${name}`).setOrigin(0.5, 1).setScale(SPR).setDepth(10 + y / 100);
       });
 
+      // your yard and house
+      drawHomestead(this);
+
+      addClearing(this, store);
+
+      drawInteriors(this);
+      addBuild(this);
+      addShop(this);
+      addTownfolk(this, store);
+
       // the farm
-      this.add.text(820, 1170, "🌱", { fontSize: "26px" }).setOrigin(0.5).setDepth(3);
       this.plotG = PLOT_POS.map(([x, y]) => {
         const g = this.add.graphics({ x, y }).setDepth(2);
         g.setScale(1);
@@ -228,107 +231,12 @@ export function makeGridScene(Phaser, opts) {
         z.on("pointerdown", () => this.goTo(sp));
       });
 
-      this.input.on("pointerdown", (p, over) => {
-        if (over && over.length) return;
-        if (store.dialog) return;
-        this.holding = true;
-        this.goal = null;
-        this.setTargetFrom(p);
-      });
-      this.input.on("pointerup", () => (this.holding = false));
-    }
 
-    // ---------- the ground ----------
-    drawGround() {
-      const tiled = this.drawTiles();
-      const g = this.add.graphics().setDepth(0);
-      if (!tiled) {
-        g.fillStyle(0x0b1230, 1);
-        g.fillRect(0, 0, WORLD_W, WORLD_H);
-      }
-      // plaza
-      g.fillStyle(0x141b48, 1);
-      g.fillCircle(800, 800, 250);
-      g.lineStyle(4, 0xa855f7, 0.7);
-      g.strokeCircle(800, 800, 250);
-      g.lineStyle(2, 0x22d3ee, 0.6);
-      g.strokeCircle(800, 800, 232);
-      g.lineStyle(2, 0xf472b6, 0.5);
-      g.strokeCircle(800, 800, 120);
-      if (!tiled) {
-        // roads
-        const road = (x, y, w, h) => {
-          g.fillStyle(0x161a3d, 1);
-          g.fillRect(x, y, w, h);
-          g.fillStyle(0x22d3ee, 0.5);
-          if (w > h) {
-            g.fillRect(x, y, w, 3);
-            g.fillRect(x, y + h - 3, w, 3);
-          } else {
-            g.fillRect(x, y, 3, h);
-            g.fillRect(x + w - 3, y, 3, h);
-          }
-        };
-        road(770, 580, 60, 560);
-        road(300, 770, 1000, 60);
-        road(770, 1140, 60, 380);
-        g.fillStyle(0xf472b6, 0.6);
-        for (let y = 600; y < 1500; y += 46) if (y < 760 || y > 840) g.fillRect(797, y, 6, 24);
-        for (let x = 320; x < 1280; x += 46) if (x < 760 || x > 840) g.fillRect(x, 797, 24, 6);
-      }
-      // the farm field and its fence
-      g.fillStyle(0x23160f, 1);
-      g.fillRoundedRect(620, 1160, 400, 290, 18);
-      g.lineStyle(3, 0x8b5a2b, 1);
-      g.strokeRoundedRect(620, 1160, 400, 290, 18);
-      g.fillStyle(0x8b5a2b, 1);
-      for (let x = 620; x <= 1020; x += 40) {
-        g.fillRect(x - 3, 1154, 6, 14);
-        g.fillRect(x - 3, 1444, 6, 14);
-      }
-      // the edge of the world glows
-      g.lineStyle(4, 0xa855f7, 0.8);
-      g.strokeRect(70, 70, WORLD_W - 140, WORLD_H - 140);
-      g.lineStyle(2, 0x22d3ee, 0.6);
-      g.strokeRect(78, 78, WORLD_W - 156, WORLD_H - 156);
-    }
-
-    // floor and roads painted once from the tile sheet (16 columns of 16x16 tiles)
-    drawTiles() {
-      if (!has(this, "g_terrain")) return false;
-      if (this.textures.exists("g_ground")) this.textures.remove("g_ground");
-      const tex = this.textures.createCanvas("g_ground", WORLD_W / SPR, WORLD_H / SPR);
-      const ctx = tex.getContext();
-      ctx.imageSmoothingEnabled = false;
-      const src = this.textures.get("g_terrain").getSourceImage();
-      const put = (n, x, y, size = 16) => ctx.drawImage(src, (n % 16) * 16, Math.floor(n / 16) * 16, 16, 16, x, y, size, size);
-      for (let y = 0; y < 50; y++)
-        for (let x = 0; x < 50; x++) {
-          const r = (x * 73 + y * 151 + x * y * 7) % 29;
-          put(r < 4 ? r : 0, x * 16, y * 16);
-        }
-      // roads use double-size tiles: 5 = across, 4 = down, 10 = crossing
-      for (let x = 160; x <= 608; x += 32) if (x !== 384) put(5, x, 384, 32);
-      for (let y = 288; y <= 736; y += 32) put(y === 384 ? 10 : 4, 384, y, 32);
-      tex.refresh();
-      tex.setFilter(1);
-      this.add.image(0, 0, "g_ground").setOrigin(0, 0).setScale(SPR).setDepth(-1);
-      return true;
     }
 
     // ---------- moving ----------
-    setTargetFrom(p) {
-      const cam = this.cameras.main;
-      this.target = { x: Phaser.Math.Clamp(cam.scrollX + p.x / cam.zoom, 90, WORLD_W - 90), y: Phaser.Math.Clamp(cam.scrollY + p.y / cam.zoom, 90, WORLD_H - 90) };
-    }
-
-    goTo(spot) {
-      if (store.dialog) return;
-      this.goal = spot;
-      this.target = { x: spot.x, y: spot.y };
-      this.holding = false;
-      sfx.pop(2);
-    }
+    // tapping no longer moves you: the joystick does, and the action button does the rest
+    goTo() {}
 
     blocked(x, y) {
       for (const c of [...COLLIDERS, ...this.solid]) {
@@ -345,14 +253,25 @@ export function makeGridScene(Phaser, opts) {
       const now = nowOf(s);
       const open = !!store.dialog;
 
-      if (this.holding && !open) {
-        const p = this.input.activePointer;
-        if (p.isDown) this.setTargetFrom(p);
-      }
-      if (open) {
+      if (store.teleported) {
         this.target = null;
-        this.goal = null;
+        this.holding = false;
+        store.teleported = false;
       }
+      // you went through a door: move the camera to the new place
+      const area = areaOf(s.x);
+      if (area !== this.area) {
+        this.area = area;
+        this.target = null;
+        this.holding = false;
+        const cam = this.cameras.main;
+        cam.setBounds(...area.cam).setZoom(area.zoom || 1);
+        cam.centerOn(s.x, s.y);
+        cam.fadeIn(300, 0, 0, 0);
+      }
+
+      const stick = store.stick;
+      this.target = !open && stick && Math.hypot(stick.x, stick.y) > 0.2 ? { x: s.x + stick.x * 60, y: s.y + stick.y * 60 } : null;
 
       // walk toward the target, sliding along walls
       let moving = false;
@@ -374,14 +293,6 @@ export function makeGridScene(Phaser, opts) {
           else if (dx !== 0 && Math.abs(dx) > 4) this.me.scaleX = (dx < 0 ? -1 : 1) * Math.abs(this.me.scaleX);
         }
       }
-      if (this.goal && Math.hypot(this.goal.x - s.x, this.goal.y - s.y) < 46) {
-        const g = this.goal;
-        this.goal = null;
-        this.target = null;
-        store.activate(g, now);
-        haptic(8);
-      }
-
       // animate you
       if (this.spritePlayer) {
         // sheet rows: down, up, left (right is left flipped). columns: idle, walk 1 to 4
@@ -417,8 +328,7 @@ export function makeGridScene(Phaser, opts) {
       this.me.setPosition(s.x, s.y + (moving ? Math.sin(time / 70) * 1.6 : 0));
       this.me.setDepth(10 + s.y / 100);
       this.shadow.setPosition(s.x, s.y + 3);
-      this.marker.setVisible(!!this.target && !this.goal);
-      if (this.target) this.marker.setPosition(this.target.x, this.target.y).setScale(1 + 0.15 * Math.sin(time / 150));
+      this.marker.setVisible(false);
 
       // what are you standing next to?
       let near = null;
@@ -430,47 +340,30 @@ export function makeGridScene(Phaser, opts) {
           near = sp;
         }
       });
+      this.objects.forEach(({ spot }) => {
+        const d = Math.hypot(spot.cx - s.x, spot.cy - s.y);
+        if (d < Math.min(best, 75)) [best, near] = [d, spot];
+      });
+      this.folk.forEach(({ spot }) => {
+        const d = Math.hypot(spot.x - s.x, spot.y - s.y);
+        if (d < Math.min(best, 75)) [best, near] = [d, spot];
+      });
+      this.mineSpots?.forEach((spot) => {
+        const d = Math.hypot(spot.cx - s.x, spot.cy - s.y);
+        if (d < Math.min(best, 80)) [best, near] = [d, spot];
+      });
       store.near = near;
 
-      // farm plots
-      PLOT_POS.forEach(([px, py], i) => {
-        const info = plotInfo(s, i, now);
-        const sig = `${info.empty}|${info.stage}|${info.crop}`;
-        if (sig !== this.plotSig[i]) {
-          this.plotSig[i] = sig;
-          if (this.cropsOn) {
-            const row = CROP_ROWS.indexOf(info.crop);
-            if (has(this, "g_soil_wet")) this.soils[i].setTexture(info.empty ? "g_soil" : "g_soil_wet");
-            this.plants[i].forEach((p) => (info.empty || row < 0 ? p.setVisible(false) : p.setVisible(true).setFrame(row * 4 + info.stage)));
-          } else {
-            drawPlot(this.plotG[i], info.empty ? -1 : info.stage, info.empty ? 0 : cropOf(info.crop).color);
-            this.plotG[i].setScale(1);
-          }
-        }
-        this.plotT[i].setText(info.empty ? "" : info.ripe ? "" : fmtTime(info.left));
-        this.sparkle[i].setVisible(!!info.ripe).setY(py - 34 + Math.sin(time / 260 + i) * 4);
-      });
+      updatePlots(this, s, time, now);
+      updateClearing(this, store);
+      updateShop(this, store);
+      updateBuild(this, store, time);
+      updateTownfolk(this, store, time);
 
       // Lientjie waves until you have met her
       this.npcMark.setVisible(!s.met.lientjie);
 
-      // day and night
-      const sun = sunlight(hourOf(now));
-      const dark = 1 - sun;
-      this.dark.setAlpha(0.6 * dark);
-      this.warm.setAlpha(0.2 * (1 - Math.abs(2 * sun - 1)) * (sun > 0 && sun < 1 ? 1 : 0));
-      this.lamps.forEach((l, i) => {
-        const flick = 0.9 + 0.1 * Math.sin(time / 400 + i);
-        l.halo.setAlpha(dark * 0.2 * flick);
-        l.core.setAlpha(dark * 0.9);
-      });
-      this.windows.forEach((w) => w.setAlpha(Math.min(1, 0.15 + dark)));
-      this.lights.forEach((l) => l.setAlpha(dark * 0.95));
-      this.flies.forEach((f, i) => {
-        const x = f.x + Math.sin(time / 1300 + f.p) * 60 + Math.sin(time / 700 + i) * 20;
-        const y = f.y + Math.cos(time / 1100 + f.p) * 50;
-        f.o.setPosition(x, y).setAlpha(Math.max(0, (0.15 + dark) * (0.35 + 0.65 * Math.abs(Math.sin(time / 500 + f.p)))));
-      });
+      updateLight(this, time, now);
 
       // pops and sounds that came from the rules
       store.flash.splice(0).forEach((f) => {

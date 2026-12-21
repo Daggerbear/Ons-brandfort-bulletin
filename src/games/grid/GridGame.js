@@ -1,5 +1,6 @@
 // src/games/grid/GridGame.js
 "use client";
+import "./ui.css";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import PhaserGame from "../core/PhaserGame";
@@ -8,12 +9,22 @@ import { useLang } from "@/components/LangProvider";
 import { useAuth } from "@/components/AuthProvider";
 import { useHunter } from "@/lib/useHunter";
 import { HUNTERS_ENABLED } from "@/lib/features";
+import { SeedSheet, MarketSheet, sheet, btn } from "./FarmSheets";
+import { TownfolkSheet } from "./TownfolkSheet";
+import { PlaceSheet } from "./PlaceSheets";
+import { Joystick, BottomNav, InventorySheet, Ico, MineHud } from "./Hud";
+import { unstuck } from "./unstuck";
+import { areaOf } from "./data";
+import { FarmBar } from "./FarmBar";
+import { BuildBar } from "./BuildBar";
+import { MineSheet } from "./MineSheet";
+import { ShopSheet } from "./ShopSheet";
 import { TownHallSheet } from "./TownSheets";
 import { supabase } from "@/lib/supabase";
 import { makeGridTitle } from "./title";
 import { makeGridScene } from "./GridScene";
 import { CROPS, cropOf, SPOTS } from "./data";
-import { Store, loadState, saveState, fmt, fmtTime, hourOf, nowOf, sunlight, clockText, plotInfo, cropsHeld, readyPlots } from "./engine";
+import { Store, loadState, saveState, fmt, fmtTime, hourOf, nowOf, sunlight, clockText, plotInfo, readyPlots } from "./engine";
 import { STR } from "./strings";
 
 export default function GridGame() {
@@ -32,10 +43,6 @@ export default function GridGame() {
   }
   return <Play lang={lang} L={lang === "af" ? "af" : "en"} onExit={() => setPlaying(false)} />;
 }
-
-const sheet = "absolute inset-x-0 bottom-0 z-30 rounded-t-3xl border-t border-cyan-400/40 bg-[#0b0618]/95 p-4 pb-6 shadow-[0_-10px_40px_rgba(34,211,238,0.15)] backdrop-blur";
-const btn = (ok = true) =>
-  `rounded-xl px-4 py-2.5 text-sm font-black transition active:scale-95 ${ok ? "bg-gradient-to-r from-cyan-400 to-blue-500 text-black" : "bg-neutral-800 text-neutral-500"}`;
 
 // the farm functions on the server (SQL pieces 18 and 19)
 const call = async (fn, args) => {
@@ -62,6 +69,9 @@ function Play({ lang, L, onExit }) {
   const [, setRev] = useState(0);
   const [toasts, setToasts] = useState([]);
   const [tab, setTab] = useState("buy");
+  const [building, setBuilding] = useState(false);
+  const [farming, setFarming] = useState(false);
+  const [stuckAsk, setStuckAsk] = useState(false);
   const made = useRef(null);
   if (!made.current) made.current = { store: new Store(loadState()), sfx: makeSfx(readSoundPref("gridSound")) };
   const { store, sfx } = made.current;
@@ -138,6 +148,7 @@ function Play({ lang, L, onExit }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const bump = () => setRev((r) => r + 1);
   const hour = hourOf(nowOf(s));
   const night = sunlight(hour) < 0.35;
   const near = store.near;
@@ -147,6 +158,20 @@ function Play({ lang, L, onExit }) {
     save();
     setRev((r) => r + 1);
   };
+  const canBuild = building && areaOf(s.x).id === "yard";
+  store.building = canBuild;
+  const inYard = areaOf(s.x).id === "yard";
+  const canFarm = farming && inYard;
+  store.farming = canFarm;
+  const pickTab = (id) => {
+    if (id !== "build") store.dialog = { kind: id };
+    else if (areaOf(s.x).id === "yard") setBuilding(true);
+    else {
+      // building only works in your own yard: say so
+      store.dialog = { kind: "nobuild" };
+    }
+    bump();
+  };
   const nearLabel = () => {
     if (!near) return null;
     if (near.kind === "plot") {
@@ -155,7 +180,7 @@ function Play({ lang, L, onExit }) {
       if (info.ripe) return { text: `✨ ${T.ready}`, ok: true };
       return { text: `⏳ ${fmtTime(info.left)}`, ok: false };
     }
-    return { text: `${T.actions[near.kind]} · ${near.kind === "npc" ? T.names.lientjie : T.names[near.kind]}`, ok: true };
+    return { text: `${T.actions[near.kind]} · ${near.kind === "npc" ? T.names.lientjie : near.label || T.names[near.name || near.id]}`, ok: true };
   };
   const label = !dlg ? nearLabel() : null;
 
@@ -174,21 +199,27 @@ function Play({ lang, L, onExit }) {
             save();
             onExit();
           }}
-          className="pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full border border-cyan-400/40 bg-black/60 text-lg backdrop-blur"
+          className="pointer-events-auto flex h-10 w-10 items-center justify-center pxpill"
         >
-          ←
+          <Ico n="back" size={22} />
         </button>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-1.5">
           {!userId && (
-            <button type="button" onClick={signInWithGoogle} className="pointer-events-auto rounded-full border border-cyan-400/50 bg-black/60 px-3 py-1.5 text-xs font-bold text-cyan-200 backdrop-blur">
-              📱 {T.signIn}
+            <button type="button" onClick={signInWithGoogle} className="pointer-events-auto pxpill flex h-10 items-center px-3 text-xs font-bold">
+              {T.signIn}
             </button>
           )}
-          {userId && store.synced && <span className="rounded-full border border-green-400/40 bg-black/60 px-2 py-1.5 text-xs backdrop-blur">☁️</span>}
-          {isHunter && <span className="rounded-full border border-cyan-400/50 bg-black/60 px-3 py-1.5 text-sm font-black tabular-nums text-cyan-200 backdrop-blur">💠 {bb ?? 0}</span>}
-          <span className="rounded-full border border-yellow-400/50 bg-black/60 px-3 py-1.5 text-sm font-black tabular-nums text-yellow-300 backdrop-blur">🪙 {fmt(s.coins)}</span>
-          <span className="rounded-full border border-fuchsia-400/40 bg-black/60 px-3 py-1.5 text-sm font-bold tabular-nums text-fuchsia-200 backdrop-blur">
-            {night ? "🌙" : "☀️"} {clockText(hour)}
+          {userId && store.synced && <span className="pxpill flex h-10 items-center"><Ico n="cloud" size={20} /></span>}
+          {isHunter && (
+            <span className="pxpill flex h-10 items-center gap-1.5 text-sm font-black tabular-nums text-cyan-200">
+              <Ico n="icon_bb" folder="/games/grid/" size={20} /> {bb ?? 0}
+            </span>
+          )}
+          <span className="pxpill flex h-10 items-center gap-1.5 text-sm font-black tabular-nums text-yellow-300">
+            <Ico n="icon_coin" folder="/games/grid/" size={20} /> {fmt(s.coins)}
+          </span>
+          <span className="pxpill flex h-10 items-center gap-1.5 text-sm font-bold tabular-nums">
+            <Ico n={night ? "moon" : "sun"} size={20} /> {clockText(hour)}
           </span>
           <button
             type="button"
@@ -199,28 +230,46 @@ function Play({ lang, L, onExit }) {
               saveSoundPref("gridSound", on);
               setRev((r) => r + 1);
             }}
-            className="pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full border border-cyan-400/40 bg-black/60 text-base backdrop-blur"
+            className="pointer-events-auto flex h-10 w-10 items-center justify-center pxpill"
           >
-            {sfx.isOn() ? "🔊" : "🔇"}
+            <Ico n={sfx.isOn() ? "sound_on" : "sound_off"} size={22} />
           </button>
         </div>
       </div>
 
-      {/* what you are carrying */}
-      <div className="pointer-events-none absolute inset-x-0 top-[68px] z-20 flex flex-wrap justify-center gap-1.5 px-3">
-        {CROPS.filter((c) => (s.seeds[c.id] || 0) > 0 || (s.crops[c.id] || 0) > 0).map((c) => (
-          <span key={c.id} className="rounded-full border border-white/15 bg-black/55 px-2.5 py-1 text-[11px] font-bold tabular-nums backdrop-blur">
-            {c.icon} {s.crops[c.id] || 0}
-            <span className="text-neutral-400"> · 🌰 {s.seeds[c.id] || 0}</span>
-          </span>
-        ))}
-        {readyPlots(s) > 0 && <span className="rounded-full border border-green-400/60 bg-green-500/20 px-2.5 py-1 text-[11px] font-black text-green-300 backdrop-blur">✨ {readyPlots(s)}</span>}
-      </div>
+      {/* ready plots + the unstuck button */}
+      {readyPlots(s) > 0 && (
+        <div className="pointer-events-none absolute left-3 top-[66px] z-20 pxpill flex h-9 items-center gap-1.5 text-xs font-black text-green-300">
+          <Ico n="seeds" size={18} /> {readyPlots(s)}
+        </div>
+      )}
+      {!dlg && (
+        <button
+          type="button"
+          onClick={() => {
+            if (!stuckAsk) {
+              setStuckAsk(true);
+              setTimeout(() => setStuckAsk(false), 3000);
+              return;
+            }
+            unstuck(store);
+            setStuckAsk(false);
+            toast(lang === "af" ? "Jy is op 'n veilige plek" : "Moved you to a safe spot");
+            bump();
+          }}
+          className="absolute right-3 top-[66px] z-20 pxpill flex h-9 items-center gap-1.5 text-[11px] font-black"
+        >
+          <Ico n="unstuck" size={18} /> {stuckAsk ? (lang === "af" ? "Tik weer" : "Tap again") : lang === "af" ? "Vas?" : "Stuck?"}
+        </button>
+      )}
+
+      {/* mine energy, loot and food */}
+      {!dlg && store.run && <MineHud store={store} lang={lang} bump={bump} />}
 
       {/* toasts */}
-      <div className="pointer-events-none absolute inset-x-0 top-[104px] z-20 flex flex-col items-center gap-1.5">
+      <div className="pointer-events-none absolute inset-x-0 bottom-[160px] z-20 flex flex-col items-center gap-1.5">
         {toasts.map((t) => (
-          <div key={t.id} className="rounded-full border border-cyan-300/50 bg-black/80 px-4 py-1.5 text-xs font-bold text-cyan-100">
+          <div key={t.id} className="pxpill flex h-9 items-center px-3 text-xs font-bold">
             {t.text}
           </div>
         ))}
@@ -228,7 +277,7 @@ function Play({ lang, L, onExit }) {
 
       {/* the button that appears next to a place */}
       {label && (
-        <div className="absolute inset-x-0 bottom-[max(env(safe-area-inset-bottom),22px)] z-20 flex justify-center px-6">
+        <div className="absolute inset-x-0 bottom-[96px] z-20 flex justify-end px-4">
           <button
             type="button"
             disabled={!label.ok}
@@ -237,7 +286,7 @@ function Play({ lang, L, onExit }) {
               sfx.pop(4);
               setRev((r) => r + 1);
             }}
-            className={`rounded-2xl px-6 py-3.5 text-sm font-black shadow-[0_0_24px_rgba(34,211,238,0.5)] transition active:scale-95 ${label.ok ? "bg-gradient-to-r from-cyan-400 to-fuchsia-500 text-black" : "bg-black/70 text-neutral-300"}`}
+            className={`pxb text-base font-black active:translate-y-px ${label.ok ? "" : "pxb-off"}`}
           >
             {label.text}
           </button>
@@ -245,127 +294,11 @@ function Play({ lang, L, onExit }) {
       )}
 
       {/* ---------- sheets ---------- */}
-      {dlg?.kind === "seed" && (
-        <div className={sheet}>
-          <div className="mb-3 flex items-center justify-between">
-            <p className="text-base font-black text-cyan-300">🌱 {T.plantTitle}</p>
-            <button type="button" onClick={close} className="text-sm text-neutral-400">✕</button>
-          </div>
-          {CROPS.every((c) => !(s.seeds[c.id] > 0)) ? (
-            <p className="rounded-xl border border-white/10 bg-black/40 p-3 text-sm text-neutral-300">{T.noSeeds}</p>
-          ) : (
-            <div className="grid grid-cols-2 gap-2">
-              {CROPS.map((c) => {
-                const have = s.seeds[c.id] || 0;
-                return (
-                  <button
-                    key={c.id}
-                    type="button"
-                    disabled={have < 1}
-                    onClick={() => {
-                      if (store.doPlant(dlg.plot, c.id)) {
-                        save();
-                        setRev((r) => r + 1);
-                      }
-                    }}
-                    className={`rounded-2xl border p-3 text-left transition active:scale-95 ${have > 0 ? "border-cyan-400/50 bg-cyan-400/10" : "border-white/10 bg-black/30 opacity-40"}`}
-                  >
-                    <p className="text-2xl">{c.icon}</p>
-                    <p className="text-sm font-bold">{T.crops[c.id]}</p>
-                    <p className="text-[11px] text-neutral-400">
-                      {have} {T.seedsLeft} · {T.growsIn} {fmtTime(c.grow)}
-                    </p>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      )}
+      {dlg?.kind === "seed" && <SeedSheet {...{ T, s, store, dlg, close, save, bump }} />}
 
-      {dlg?.kind === "market" && (
-        <div className={sheet}>
-          <div className="mb-3 flex items-center justify-between">
-            <p className="text-base font-black text-fuchsia-300">🛒 {T.marketTitle} <span className="text-yellow-300">· 🪙 {fmt(s.coins)}</span></p>
-            <button type="button" onClick={close} className="text-sm text-neutral-400">✕</button>
-          </div>
-          <div className="mb-3 flex gap-2">
-            {[["buy", T.buy], ["sell", T.sell]].map(([k, name]) => (
-              <button key={k} type="button" onClick={() => setTab(k)} aria-pressed={tab === k} className={`flex-1 rounded-lg py-2 text-xs font-bold ${tab === k ? "bg-fuchsia-500 text-black" : "bg-neutral-900 text-neutral-300"}`}>
-                {name}
-              </button>
-            ))}
-          </div>
-          {tab === "buy" ? (
-            <div className="space-y-2">
-              {CROPS.map((c) => (
-                <div key={c.id} className="flex items-center gap-3 rounded-xl border border-white/10 bg-black/30 p-2.5">
-                  <span className="text-2xl">{c.icon}</span>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-bold">{T.crops[c.id]}</p>
-                    <p className="text-[11px] text-neutral-400">{T.growsIn} {fmtTime(c.grow)} · 🪙 {c.sell} {T.each}</p>
-                  </div>
-                  <button
-                    type="button"
-                    disabled={s.coins < c.seed}
-                    onClick={() => {
-                      if (store.buy(c.id)) {
-                        sfx.pop(4);
-                        save();
-                        setRev((r) => r + 1);
-                      } else toast(T.notEnough);
-                    }}
-                    className={btn(s.coins >= c.seed)}
-                  >
-                    🪙 {c.seed}
-                  </button>
-                </div>
-              ))}
-            </div>
-          ) : cropsHeld(s) === 0 ? (
-            <p className="rounded-xl border border-white/10 bg-black/40 p-3 text-sm text-neutral-300">{T.nothingToSell}</p>
-          ) : (
-            <div className="space-y-2">
-              {CROPS.filter((c) => (s.crops[c.id] || 0) > 0).map((c) => (
-                <div key={c.id} className="flex items-center gap-3 rounded-xl border border-white/10 bg-black/30 p-2.5">
-                  <span className="text-2xl">{c.icon}</span>
-                  <p className="min-w-0 flex-1 text-sm font-bold">{T.crops[c.id]} × {s.crops[c.id]}</p>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const gain = store.sell(c.id);
-                      if (gain) {
-                        sfx.win();
-                        toast(T.sold.replace("{n}", gain));
-                        save();
-                        setRev((r) => r + 1);
-                      }
-                    }}
-                    className={btn()}
-                  >
-                    🪙 {fmt(s.crops[c.id] * c.sell)}
-                  </button>
-                </div>
-              ))}
-              <button
-                type="button"
-                onClick={() => {
-                  const gain = store.sellEverything();
-                  if (gain) {
-                    sfx.win();
-                    toast(T.sold.replace("{n}", gain));
-                    save();
-                    setRev((r) => r + 1);
-                  }
-                }}
-                className={`${btn()} w-full`}
-              >
-                {T.sellAll}
-              </button>
-            </div>
-          )}
-        </div>
-      )}
+      {dlg?.kind === "market" && <MarketSheet {...{ T, s, store, sfx, close, save, bump, tab, setTab, toast }} />}
+
+      {dlg?.kind === "folk" && <TownfolkSheet {...{ lang, s, dlg, close, save, bump }} />}
 
       {dlg?.kind === "npc" && (
         <div className={sheet}>
@@ -400,20 +333,50 @@ function Play({ lang, L, onExit }) {
         />
       )}
 
-      {["arcade", "radio", "house"].includes(dlg?.kind) && (
+      {dlg?.kind === "bed" && (
+        <div className={sheet}>
+          <p className="mb-2 text-base font-black text-fuchsia-300">🛏️ {T.names.bed}</p>
+          <p className="text-sm text-neutral-300">{T.bedText}</p>
+          <p className="mt-2 text-sm font-bold text-cyan-200">🌱 {s.planted} · 🧺 {s.harvested} · 🪙 {fmt(s.earned)}</p>
+          <button type="button" onClick={close} className={`${btn()} mt-4 w-full`}>{T.done}</button>
+        </div>
+      )}
+
+      {["cafe", "missions", "notices"].includes(dlg?.kind) && <PlaceSheet {...{ lang, s, dlg, close, save }} />}
+
+      {!dlg && <Joystick store={store} raised={canBuild || canFarm} />}
+      {!dlg && inYard && !canBuild && !canFarm && (
+        <button type="button" onClick={() => setFarming(true)} className={`${btn()} absolute bottom-40 right-4 z-20`}>
+          🌱 {lang === "af" ? "Boer" : "Farm"}
+        </button>
+      )}
+      {!dlg && canFarm && !canBuild && <FarmBar {...{ lang, s, store, save, bump }} onClose={() => setFarming(false)} />}
+      {!dlg && !canBuild && !canFarm && <BottomNav lang={lang} onPick={pickTab} s={s} />}
+      {!dlg && canBuild && <BuildBar {...{ lang, s, store, save, bump }} onClose={() => setBuilding(false)} />}
+      {["bag", "collection", "found"].includes(dlg?.kind) && <InventorySheet {...{ lang, s, dlg, close, store, bump }} />}
+
+      {dlg?.kind === "nobuild" && (
+        <div className={sheet}>
+          <p className="text-sm text-white">{lang === "af" ? "Gaan na jou werf om te bou." : "Go to your yard to build."}</p>
+          <button type="button" onClick={close} className={`${btn()} mt-3 w-full`}>OK</button>
+        </div>
+      )}
+
+      {["mine", "mineend"].includes(dlg?.kind) && <MineSheet {...{ lang, s, store, dlg, close, save, bump }} />}
+
+      {dlg?.kind === "shop" && <ShopSheet {...{ lang, s, store, close, save, bump }} />}
+
+      {dlg?.kind === "radio" && (
         <div className={sheet}>
           <div className="mb-2 flex items-center justify-between">
             <p className="text-base font-black text-cyan-300">
-              {{ arcade: "🕹️", radio: "📻", house: "🏠" }[dlg.kind]} {T[`${dlg.kind}Title`] || T.names[dlg.kind]}
+              📻 {T[`${dlg.kind}Title`] || T.names[dlg.kind]}
             </p>
             <button type="button" onClick={close} className="text-sm text-neutral-400">✕</button>
           </div>
           <p className="text-sm leading-snug text-neutral-300">{T[`${dlg.kind}Text`]}</p>
           <div className="mt-4 flex flex-col gap-2">
-            {dlg.kind === "arcade" && (
-              <button type="button" onClick={() => { save(); router.push("/games"); }} className={btn()}>🕹️ {T.arcadeGo}</button>
-            )}
-            {(dlg.kind === "house" || dlg.kind === "radio") && <p className="text-xs font-bold text-fuchsia-300">✨ {T.soon}</p>}
+            {dlg.kind === "radio" && <p className="text-xs font-bold text-fuchsia-300">✨ {T.soon}</p>}
           </div>
         </div>
       )}

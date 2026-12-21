@@ -1,12 +1,13 @@
 // src/games/grid/TownSheets.js
 // The Town Hall inside the game. (Funding town projects with BB was removed: the Town Hall now points to your Hunter missions.)
 "use client";
+import "./ui.css";
 import { useEffect } from "react";
 import { questEvent } from "@/lib/questEvent";
 
-const sheet = "absolute inset-x-0 bottom-0 z-30 max-h-[78%] overflow-y-auto rounded-t-3xl border-t border-cyan-400/40 bg-[#0b0618]/95 p-4 pb-6 shadow-[0_-10px_40px_rgba(34,211,238,0.15)] backdrop-blur";
+const sheet = "pxp absolute inset-x-0 bottom-0 z-30 max-h-[75%] overflow-y-auto overscroll-contain touch-pan-y pb-2";
 const btn = (ok = true) =>
-  `rounded-xl px-4 py-2.5 text-sm font-black transition active:scale-95 ${ok ? "bg-gradient-to-r from-cyan-400 to-blue-500 text-black" : "bg-neutral-800 text-neutral-500"}`;
+  `pxb text-sm font-black active:translate-y-px ${ok ? "" : "pxb-off"}`;
 
 export function TownHallSheet({ T, onClose, onMissions }) {
   useEffect(() => {
