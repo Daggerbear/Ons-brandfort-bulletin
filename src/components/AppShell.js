@@ -213,6 +213,7 @@ function Shell({ children }) {
     pathname.startsWith("/auth") ||
     pathname.startsWith("/grid") ||
     GAME_SCREENS.includes(pathname) ||
+    pathname.startsWith("/games/battleship/") ||
     CAFE_SCREENS.includes(pathname);
   if (bare) return children;
 
@@ -291,7 +292,7 @@ function Shell({ children }) {
 }
 
 // games that open as a full-screen game of their own (no top bar, no tabs)
-const GAME_SCREENS = ["/games/battleship", "/games/brick-breaker", "/games/merge-rush", "/games/idle-empire", "/games/grid", "/games/glitch-guard"];
+const GAME_SCREENS = ["/games/battleship", "/games/brick-breaker", "/games/merge-rush", "/games/idle-empire", "/games/grid", "/games/glitch-guard", "/games/snake"];
 
 // Glitch Cafe hub pages: CafeShell (in src/app/games/layout.js) gives them their own HUD and tab bar
 const CAFE_SCREENS = ["/games", "/games/me", "/games/shop", "/games/leaderboard", "/games/hunter"];
