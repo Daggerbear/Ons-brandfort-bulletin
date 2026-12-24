@@ -9,7 +9,8 @@ export const BASE_OFFLINE_HOURS = 8;
 export const CREW_BONUS = 0.06; // each survivor on a building adds this much
 export const CREW_CAP = 20; // most survivors on one building
 export const HQ_BONUS = 0.04; // each HQ level adds this to that sector
-export const RELIC_BASE = 2e8; // run earnings needed for the first Relic
+// Dec 22 pacing pass: sectors 3 and 4 cost more, Relics need more earnings, late research takes longer
+export const RELIC_BASE = 1e9; // run earnings needed for the first Relic
 export const CHARGE_SECONDS = 45;
 export const DAILY_GAP_HOURS = 20;
 
@@ -21,8 +22,8 @@ export const CUSTOM_SPRITES = ["hq", "farm", "well", "mill", "scrap", "gen", "ba
 export const SECTORS = [
   { id: 0, name: { en: "Dustwake Camp", af: "Stofspoor-kamp" }, rate: 1, cost: 1, needHq: 0, unlock: {} },
   { id: 1, name: { en: "Rustbelt Yard", af: "Roesgordel-werf" }, rate: 40, cost: 30, needHq: 10, unlock: { food: 4e4, water: 4e4, wood: 6e4, scrap: 2e4 } },
-  { id: 2, name: { en: "Frostline Station", af: "Ryplyn-stasie" }, rate: 1800, cost: 1000, needHq: 12, unlock: { food: 3e7, water: 3e7, wood: 5e7, scrap: 2e7, power: 1e7 } },
-  { id: 3, name: { en: "Cinder Forge", af: "Asvuur-smedery" }, rate: 80000, cost: 35000, needHq: 14, unlock: { food: 3e10, water: 3e10, wood: 5e10, scrap: 2e10, power: 1e10 } },
+  { id: 2, name: { en: "Frostline Station", af: "Ryplyn-stasie" }, rate: 1800, cost: 1000, needHq: 14, unlock: { food: 1.2e8, water: 1.2e8, wood: 2e8, scrap: 8e7, power: 4e7 } },
+  { id: 3, name: { en: "Cinder Forge", af: "Asvuur-smedery" }, rate: 80000, cost: 35000, needHq: 20, unlock: { food: 2.4e11, water: 2.4e11, wood: 4e11, scrap: 1.6e11, power: 8e10 } },
 ];
 
 // order matters: it is the slot number everywhere. hq = Shelter HQ level needed to build it.
@@ -57,11 +58,11 @@ export const TECHS = [
   { id: "relay", lab: 8, time: 900, cost: { scrap: 2e4, power: 6000 }, fx: { drone: 0.25 } },
   { id: "shutters", lab: 10, time: 1200, cost: { wood: 8e4, scrap: 3e4 }, fx: { shelter: 1 } },
   { id: "cold", lab: 12, time: 1800, cost: { food: 2e5, water: 2e5 }, fx: { offline: 4 } },
-  { id: "overclock", lab: 16, time: 3600, cost: { power: 4e5, scrap: 3e5 }, fx: { all: 0.25 } },
-  { id: "hydro", lab: 20, time: 7200, cost: { water: 3e6, food: 3e6, power: 1e6 }, fx: { prod: { food: 2, water: 2 } } },
-  { id: "reactor", lab: 25, time: 14400, cost: { power: 5e7, scrap: 5e7, wood: 5e7 }, fx: { all: 0.5 } },
-  { id: "archive", lab: 30, time: 28800, cost: { food: 5e8, water: 5e8, scrap: 3e8 }, fx: { offline: 8 } },
-  { id: "automata", lab: 35, time: 28800, cost: { power: 5e9, scrap: 5e9, wood: 5e9 }, fx: { cost: 0.1 } },
+  { id: "overclock", lab: 16, time: 7200, cost: { power: 4e5, scrap: 3e5 }, fx: { all: 0.25 } },
+  { id: "hydro", lab: 20, time: 21600, cost: { water: 3e6, food: 3e6, power: 1e6 }, fx: { prod: { food: 2, water: 2 } } },
+  { id: "reactor", lab: 25, time: 43200, cost: { power: 5e7, scrap: 5e7, wood: 5e7 }, fx: { all: 0.5 } },
+  { id: "archive", lab: 30, time: 86400, cost: { food: 5e8, water: 5e8, scrap: 3e8 }, fx: { offline: 8 } },
+  { id: "automata", lab: 35, time: 172800, cost: { power: 5e9, scrap: 5e9, wood: 5e9 }, fx: { cost: 0.1 } },
 ];
 
 // the outpost grows in rank as you earn. at = lifetime resources earned
